@@ -31,7 +31,7 @@ h2{font-size:16px;padding:12px 16px 4px}
 <input class="campo" id="email" type="email" placeholder="E-mail"><input class="campo" id="senha" type="password" placeholder="Senha"><button class="amar" data-a="entrar">Entrar</button></div>
 <header><h1>Painel do dono</h1><button data-a="sair">Sair</button></header><main id="tela"></main><nav id="menu"></nav><div id="aviso" hidden></div></div>
 <script type="module">
-const VERSAO='3';
+const VERSAO='4';
 async function atualizar(){try{const v=(await(await fetch('versao.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d+$/.test(v)||v===VERSAO||document.activeElement?.value)return;if(sessionStorage.getItem('v')===v)return;sessionStorage.setItem('v',v);location.replace(location.pathname+'?v='+v)}catch(e){}}
 atualizar();document.addEventListener('visibilitychange',()=>document.hidden||atualizar());setInterval(atualizar,3e5);
 const V='https://www.gstatic.com/firebasejs/10.12.2/';
