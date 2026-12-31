@@ -52,7 +52,7 @@ h2{font-size:16px;padding:12px 16px 4px}
 <header id="topo"></header><main id="tela"></main><nav id="menu"></nav>
 <div id="idade" hidden><h2>Você tem 18 anos ou mais?</h2><p>O Juntto é só para maiores de idade.</p><button class="amar" data-a="souMaior">Sim, sou maior de 18</button><button class="amar" data-a="sair">Não, sair</button></div><div id="trava" hidden><div class="logo">JUNTTO</div><p>🔒 Bloqueado</p><button class="amar" data-a="destravar">Desbloquear</button><button data-a="sairTrava" style="color:#fff;text-decoration:underline">Entrar com e-mail e senha</button></div><div id="st" hidden></div><div id="aviso" hidden></div></div>
 <script type="module">
-const VERSAO='9';
+const VERSAO='10';
 async function atualizar(){try{const v=(await(await fetch('versao.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d+$/.test(v)||v===VERSAO||document.activeElement?.value)return;if(sessionStorage.getItem('v')===v)return;sessionStorage.setItem('v',v);location.replace(location.pathname+'?v='+v)}catch(e){}}
 atualizar();document.addEventListener('visibilitychange',()=>document.hidden||atualizar());setInterval(atualizar,3e5);
 const V='https://www.gstatic.com/firebasejs/10.12.2/';

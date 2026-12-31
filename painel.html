@@ -28,10 +28,10 @@ h2{font-size:16px;padding:12px 16px 4px}
 #aviso{position:absolute;left:16px;right:16px;bottom:90px;background:var(--e);color:#fff;border-radius:12px;padding:12px;text-align:center;z-index:8}
 </style></head><body><div id="app">
 <div id="abre"><div class="logo">JUNTTO</div><p><b>Painel do dono</b></p>
-<input class="campo" id="email" type="email" placeholder="E-mail"><input class="campo" id="senha" type="password" placeholder="Senha"><button class="amar" data-a="entrar">Entrar</button></div>
+<input class="campo" id="email" type="email" placeholder="E-mail"><input class="campo" id="senha" type="password" placeholder="Senha"><label style="display:block;margin:6px 0"><input type="checkbox" onchange="document.getElementById('senha').type=this.checked?'text':'password'"> Mostrar a senha</label><button class="amar" data-a="entrar">Entrar</button><p><button data-a="esqueci" style="color:inherit;background:none;border:0;text-decoration:underline">Esqueci a senha</button></p></div>
 <header><h1>Painel do dono</h1><button data-a="sair">Sair</button></header><main id="tela"></main><nav id="menu"></nav><div id="aviso" hidden></div></div>
 <script type="module">
-const VERSAO='9';
+const VERSAO='10';
 async function atualizar(){try{const v=(await(await fetch('versao.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d+$/.test(v)||v===VERSAO||document.activeElement?.value)return;if(sessionStorage.getItem('v')===v)return;sessionStorage.setItem('v',v);location.replace(location.pathname+'?v='+v)}catch(e){}}
 atualizar();document.addEventListener('visibilitychange',()=>document.hidden||atualizar());setInterval(atualizar,3e5);
 const V='https://www.gstatic.com/firebasejs/10.12.2/';
@@ -65,6 +65,7 @@ A.onAuthStateChanged(auth,u=>{
  desenhar();
 });
 const acoes={
+ esqueci:async()=>{const e=$('#email').value.trim();if(!e)return aviso('Digite seu e-mail primeiro.');await A.sendPasswordResetEmail(auth,e);aviso('Enviamos um link. Veja também o spam.')},
  entrar:()=>A.signInWithEmailAndPassword(auth,$('#email').value.trim(),$('#senha').value),
  sair:()=>A.signOut(auth),
  ir:i=>{aba=i;desenhar()},
