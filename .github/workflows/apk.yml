@@ -1,5 +1,6 @@
 name: APK do painel
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths: ['android-painel/**', '.github/workflows/apk.yml']
