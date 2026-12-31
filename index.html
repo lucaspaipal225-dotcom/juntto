@@ -46,7 +46,7 @@ h2{font-size:16px;padding:12px 16px 4px}
 <header id="topo"></header><main id="tela"></main><nav id="menu"></nav>
 <div id="st" hidden></div><div id="aviso" hidden></div></div>
 <script type="module">
-const VERSAO='6';
+const VERSAO='7';
 async function atualizar(){try{const v=(await(await fetch('versao.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d+$/.test(v)||v===VERSAO||document.activeElement?.value)return;if(sessionStorage.getItem('v')===v)return;sessionStorage.setItem('v',v);location.replace(location.pathname+'?v='+v)}catch(e){}}
 atualizar();document.addEventListener('visibilitychange',()=>document.hidden||atualizar());setInterval(atualizar,3e5);
 const V='https://www.gstatic.com/firebasejs/10.12.2/';
@@ -79,6 +79,7 @@ A.onAuthStateChanged(auth,async u=>{
  eu=u.uid;
  try{if((await F.getDoc(F.doc(db,'banidos',eu))).exists()){aviso('Sua conta foi bloqueada pelo dono do Juntto.');return A.signOut(auth)}}catch(e){}
  $('#abre').hidden=true;
+ if(temPush()&&Notification.permission==='granted')inscrever().then(()=>desenhar()).catch(()=>{});
  try{
   const ref=F.doc(db,'users',eu),d=await F.getDoc(ref);
   if(!d.exists()){perfil={nome:($('#nome').value.trim()||u.email.split('@')[0]).slice(0,30),bio:''};await F.setDoc(ref,{...perfil,criado:F.serverTimestamp()})}
@@ -146,13 +147,23 @@ function conversas(){const l=amigos().filter(u=>!bloq[u]).map(u=>{const c=ultima
  return l.map(c=>`<button class="linha conv${c.novas?' nova':''}" data-a="chat" data-i="${c.id}">${c.av}<span class="cresce"><span class="l1"><b>${esc(c.nome)}</b><time>${quando(c.t)}</time></span><span class="l2"><small>${c.tique}${esc(c.txt)}</small>${c.novas?`<em class="bola">${c.novas}</em>`:''}</span></span></button>`).join('')}
 function infoGrupo(id){const g=meus[id];if(!g)return fecharSt();const sou=g.dono===eu,fora=amigos().filter(u=>!g.membros.includes(u)&&!bloq[u]),q=$('#st');q.hidden=false;
  q.innerHTML=`<div class="linha">${avG(g)}<b class="cresce">${esc(g.nome)}</b><button data-a="fecharStatus" aria-label="Fechar">✕</button></div>${sou?`<label class="bt claro">📷 Tirar foto do grupo<input type="file" accept="image/*" capture="environment" data-f="grupo" data-g="${id}" hidden></label><label class="bt claro">🖼️ Foto da galeria<input type="file" accept="image/*" data-f="grupo" data-g="${id}" hidden></label>`:''}<b>Participantes (${g.membros.length})</b>${g.membros.map(u=>`<div class="linha"><span class="cresce">${esc(u===eu?'Você':nomeDe(u))}${u===g.dono?' (criador)':''}</span>${sou&&u!==eu?`<button class="bt claro" data-a="tirar" data-i="${u}">Remover</button>`:''}</div>`).join('')}${sou&&fora.length?`<b>Adicionar amigos</b>${listaAmigos(fora)}<button class="bt" data-a="adicionar">Adicionar marcados</button>`:''}<button class="bt claro" data-a="${sou?'apagarGrupo':'sairGrupo'}">${sou?'Apagar grupo':'Sair do grupo'}</button>`}
+// notificações: o carteiro na Cloudflare toca o aparelho de quem recebe
+const CARTEIRO='https://juntto-aviso.lucas-paipal-225.workers.dev';
+const temPush=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const carteiro=async(rota,dados)=>fetch(CARTEIRO+rota,{method:'POST',body:JSON.stringify({token:await auth.currentUser.getIdToken(),...dados})}).then(r=>{if(!r.ok)throw new Error('carteiro '+r.status);return r.json()});
+let ligado=false;
+async function inscrever(){const reg=await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+ let i=await reg.pushManager.getSubscription();
+ if(!i){const{chave}=await(await fetch(CARTEIRO+'/chave')).json();const k=Uint8Array.from(atob(chave.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));i=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k})}
+ await carteiro('/registrar',{endpoint:i.endpoint});ligado=true}
+const caixaAviso=()=>!temPush()||(ligado&&Notification.permission==='granted')?'':Notification.permission==='denied'?'<p class="linha">🔕 As notificações estão bloqueadas neste celular. Libere nas configurações do aparelho, em Notificações do Juntto.</p>':'<div class="barra"><button class="bt cresce" data-a="ativarAvisos">🔔 Ativar notificações de mensagem</button></div>';
 const resumo=m=>m.audio?'🎤 Áudio':m.foto?'📷 Foto':m.texto;
 function achados(){const q=busca.toLowerCase(),ids=Object.keys(pessoas).filter(u=>u!==eu&&!bloq[u]&&nomeDe(u).toLowerCase().includes(q)),ped=pedidos().map(outro).filter(u=>ids.includes(u)),am=amigos().filter(u=>ids.includes(u));
  return (ped.length?'<h2>Pedidos de amizade</h2>'+ped.map(linhaPessoa).join(''):'')+`<h2>Meus amigos (${am.length})</h2>`+am.map(linhaPessoa).join('')+'<h2>Outras pessoas</h2>'+ids.filter(u=>!ped.includes(u)&&!am.includes(u)).map(linhaPessoa).join('')}
 const telas={
- inicio:()=>faixa()+escrever()+listaPosts(p=>!p.grupo),
+ inicio:()=>caixaAviso()+faixa()+escrever()+listaPosts(p=>!p.grupo),
  grupos:()=>'<div class="barra"><button class="bt cresce" data-a="novoGrupo">+ Criar grupo</button></div>'+(Object.keys(meus).length?(()=>{const d=document.createElement('div');d.innerHTML=conversas();d.querySelectorAll('.conv:not([data-i^="g:"])').forEach(e=>e.remove());return d.innerHTML})():'<p class="linha">Você ainda não tem grupos.</p>'),
- avisos:()=>(pedidos().length?'<h2>Pedidos de amizade</h2>'+pedidos().map(outro).map(linhaPessoa).join(''):'')+(avisos.filter(x=>!bloq[x.de]).map(x=>`<div class="linha">${av(nomeDe(x.de),x.de)}<div class="cresce"><b>${esc(nomeDe(x.de))}</b><small>${({curtiu:'curtiu sua postagem',comentou:'comentou sua postagem',aceitou:'aceitou seu pedido de amizade'})[x.tipo]||''}</small></div></div>`).join('')||'<p class="linha">Nenhuma notificação.</p>')+(avisos.length?'<div class="barra"><button class="bt claro cresce" data-a="limparAvisos">Limpar</button></div>':''),
+ avisos:()=>caixaAviso()+(pedidos().length?'<h2>Pedidos de amizade</h2>'+pedidos().map(outro).map(linhaPessoa).join(''):'')+(avisos.filter(x=>!bloq[x.de]).map(x=>`<div class="linha">${av(nomeDe(x.de),x.de)}<div class="cresce"><b>${esc(nomeDe(x.de))}</b><small>${({curtiu:'curtiu sua postagem',comentou:'comentou sua postagem',aceitou:'aceitou seu pedido de amizade'})[x.tipo]||''}</small></div></div>`).join('')||'<p class="linha">Nenhuma notificação.</p>')+(avisos.length?'<div class="barra"><button class="bt claro cresce" data-a="limparAvisos">Limpar</button></div>':''),
  pessoas:()=>`<div class="barra"><input type="text" id="busca" placeholder="Procurar pessoas pelo nome" value="${esc(busca)}"></div><div id="achados">${achados()}</div>`,
  mensagens:()=>'<div class="barra"><button class="bt claro cresce" data-a="novoGrupo">👥 Novo grupo</button></div>'+(conversas()||'<p class="linha">Adicione um amigo para conversar.</p>'),
  chat:()=>`<div class="chat">${msgs.filter(m=>!bloq[m.de]&&!(m.audio&&Date.now()-ms(m)>30*DIA)).map((m,i,l)=>`${i&&dia(ms(l[i-1]))===dia(ms(m))?'':`<div class="dia">${dia(ms(m))}</div>`}<div class="msg ${m.de===eu?'eu':''}" data-id="${m.id}">${ehG(com)&&m.de!==eu?`<b style="display:block;font-size:12px">${esc(nomeDe(m.de))}</b>`:''}${m.r?`<div class="cit">${esc(m.r)}</div>`:''}${m.audio?.startsWith('data:audio/')?`<audio controls src="${esc(m.audio)}"></audio>`:m.foto?.startsWith('data:image/')?`<img src="${esc(m.foto)}" alt="Foto">`:esc(m.texto)}<small>${new Date(ms(m)).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} <button data-a="responder" data-i="${m.id}" aria-label="Responder">↩️</button>${m.de===eu?`<button data-a="apagarMsg" data-i="${m.id}" aria-label="Apagar">🗑️</button><span class="${m.lida===true?'lida':''}">${!ehG(com)&&m.lida?'✓✓':'✓'}</span>`:''}</small></div>`).join('')}</div>`,
@@ -178,17 +189,18 @@ function desenhar(fim){
  t.scrollTop=fim==='fim'||aba==='chat'?t.scrollHeight:fim==='topo'?0:y;
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&eu&&aba==='chat'&&!ehG(com))msgs.forEach(m=>{if(m.de!==eu&&m.lida!==true)F.updateDoc(F.doc(db,'conversas',idPar(com),'msgs',m.id),{lida:true}).catch(()=>{})})});
-async function enviarMsg(texto,img,audio='',para=com){const r=resposta;resposta='';const m={de:eu,texto,foto:img,audio,r,criado:F.serverTimestamp()};if(!ehG(para))m.lida=false;await F.addDoc(F.collection(db,...caminho(para)),m);if(ehG(para))await F.updateDoc(F.doc(db,'grupos',gid(para)),{ultima:{de:eu,t:String(resumo(m)).slice(0,60),em:Date.now()}});if(aba==='chat')desenhar('fim')}
+async function enviarMsg(texto,img,audio='',para=com){const r=resposta;resposta='';const m={de:eu,texto,foto:img,audio,r,criado:F.serverTimestamp()};if(!ehG(para))m.lida=false;await F.addDoc(F.collection(db,...caminho(para)),m);carteiro('/avisar',ehG(para)?{grupo:gid(para)}:{para}).catch(()=>{});if(ehG(para))await F.updateDoc(F.doc(db,'grupos',gid(para)),{ultima:{de:eu,t:String(resumo(m)).slice(0,60),em:Date.now()}});if(aba==='chat')desenhar('fim')}
 let convite=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();convite=e;$('#instalar').hidden=false});
 addEventListener('appinstalled',()=>{convite=null;$('#instalar').hidden=true});
 const login=f=>f(auth,$('#email').value.trim(),$('#senha').value);
 const acoes={
+ ativarAvisos:async()=>{if(await Notification.requestPermission()!=='granted'){desenhar();return aviso('Sem a permissão o celular não avisa.')}try{await inscrever();aviso('Notificações ativadas neste celular.')}catch(e){aviso('Não consegui ativar. Tente de novo.')}desenhar()},
  instalar:async()=>{if(!convite)return;convite.prompt();await convite.userChoice;convite=null;$('#instalar').hidden=true},
  entrar:()=>login(A.signInWithEmailAndPassword),
  criar:()=>{if(!$('#nome').value.trim())return aviso('Digite seu nome.');return login(A.createUserWithEmailAndPassword)},
  esqueci:async()=>{const e=$('#email').value.trim();if(!e)return aviso('Digite seu e-mail primeiro.');await A.sendPasswordResetEmail(auth,e);aviso('Se o e-mail tiver conta, chega um link. Veja também o spam.')},
- sair:()=>A.signOut(auth),
+ sair:async()=>{try{const i=await(await navigator.serviceWorker?.getRegistration())?.pushManager.getSubscription();if(i)await carteiro('/sair',{endpoint:i.endpoint})}catch(e){}ligado=false;await A.signOut(auth)},
  ir:i=>{gravador?.cancelar();resposta='';aba=i;if(i!=='pessoas')busca='';com='';foto='';pararChat?.();pararChat=null;$('#menu').innerHTML='';$('#tela').innerHTML='';desenhar('topo')},
  publicar:async()=>{const t=$('#novo').value.trim(),f=foto;if(!t&&!f)return aviso('Escreva algo ou escolha uma foto.');foto='';$('#novo').value='';await F.addDoc(F.collection(db,'posts'),{autor:eu,nome:perfil.nome,texto:t,foto:f,grupo:'',curtidas:[],criado:F.serverTimestamp()})},
  apagarPost:async i=>{if(confirm('Apagar essa postagem?'))await F.deleteDoc(F.doc(db,'posts',i))},
