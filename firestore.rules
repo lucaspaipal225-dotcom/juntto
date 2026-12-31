@@ -82,6 +82,18 @@ service cloud.firestore {
       }
     }
 
+    // chamada de voz: guarda só o "aperto de mão" para os dois celulares se acharem
+    match /chamadas/{id} {
+      allow read: if logado() && (resource.data.de == eu() || resource.data.para == eu());
+      allow create, update: if logado() && eu() in id.split('_')
+        && get(/databases/$(database)/documents/amizades/$(id)).data.status == 'aceita'
+        && request.resource.data.keys().hasOnly(['de','para','estado','oferta','resposta','criado'])
+        && request.resource.data.de in id.split('_') && request.resource.data.para in id.split('_')
+        && request.resource.data.de != request.resource.data.para
+        && (request.resource.data.estado != 'chamando' || request.resource.data.de == eu())
+        && texto(request.resource.data.oferta, 20000) && texto(request.resource.data.resposta, 20000);
+    }
+
     match /amizades/{id} {
       allow read, delete: if logado() && eu() in resource.data.membros;
       allow create: if logado()
