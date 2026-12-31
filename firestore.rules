@@ -138,9 +138,16 @@ service cloud.firestore {
 
       match /comentarios/{c} {
         allow read: if logado();
+        // só comenta quem é amigo de quem postou (e a própria pessoa)
+        function autorPost() { return get(/databases/$(database)/documents/posts/$(post)).data.autor; }
+        function aceitou(id) {
+          return exists(/databases/$(database)/documents/amizades/$(id))
+            && get(/databases/$(database)/documents/amizades/$(id)).data.status == 'aceita';
+        }
         allow create: if logado() && request.resource.data.autor == eu()
           && texto(request.resource.data.nome, 30)
-          && texto(request.resource.data.texto, 200);
+          && texto(request.resource.data.texto, 200)
+          && (autorPost() == eu() || aceitou(eu() + '_' + autorPost()) || aceitou(autorPost() + '_' + eu()));
         allow delete: if dono() || (logado() && resource.data.autor == eu());
       }
     }
@@ -192,6 +199,16 @@ service cloud.firestore {
 
     match /conversas/{id}/msgs/{m} {
       function participa() { return logado() && eu() in id.split('_'); }
+      // com denúncia aberta, ninguém remove mensagem
+      function denunciada() { return exists(/databases/$(database)/documents/cofre/$(id)); }
+      // só apaga se a cópia trancada for gravada junto, igual à original
+      function comCopia() {
+        let c = getAfter(/databases/$(database)/documents/lixeira/$(id)/msgs/$(m)).data;
+        return c.texto == resource.data.get('texto', '') && c.foto == resource.data.get('foto', '')
+          && c.audio == resource.data.get('audio', '');
+      }
+      // o dono só lê conversa que foi denunciada
+      allow read: if dono() && denunciada();
       function amigos() {
         return get(/databases/$(database)/documents/amizades/$(id)).data.status == 'aceita';
       }
@@ -204,9 +221,49 @@ service cloud.firestore {
         && texto(request.resource.data.r, 100);
       allow update: if participa() && (
         (resource.data.de != eu() && mudou().hasOnly(['lida']))
-        || (amigos() && (apagando() || reagindo())));
-      allow delete: if participa() && (resource.data.de == eu()
+        || (amigos() && ((apagando() && comCopia()) || reagindo())));
+      allow delete: if participa() && !denunciada() && ((resource.data.de == eu() && resource.data.get('apagada', false) == true)
         || (resource.data.audio != '' && request.time > resource.data.criado + duration.value(30, 'd')));
+    }
+
+    // conversa denunciada: só quem está nela abre o caso; só o dono vê e encerra
+    match /cofre/{id} {
+      allow read, delete: if dono();
+      allow create: if logado() && id.split('_').size() == 2 && eu() in id.split('_')
+        && request.resource.data.keys().hasOnly(['membros','por'])
+        && request.resource.data.membros == id.split('_')
+        && request.resource.data.por.keys().hasOnly([eu()]);
+      allow update: if logado() && eu() in id.split('_')
+        && mudou().hasOnly(['por']) && soMinha('por');
+    }
+
+    // registro de quem abriu o cofre: não dá para mudar nem apagar pelo aplicativo
+    match /cofreAcessos/{a} {
+      allow read, create: if dono();
+    }
+
+    // cópia das mensagens apagadas: guardada 30 dias, aberta só com denúncia
+    match /lixeira/{id}/msgs/{m} {
+      function original() { return get(/databases/$(database)/documents/conversas/$(id)/msgs/$(m)).data; }
+      function aberta() { return exists(/databases/$(database)/documents/cofre/$(id)); }
+      allow read: if dono() && aberta();
+      allow create: if logado() && eu() in id.split('_')
+        && original().de == eu() && request.resource.data.de == eu()
+        && request.resource.data.keys().hasOnly(['de','texto','foto','audio','criado','em'])
+        && request.resource.data.texto == original().get('texto', '')
+        && request.resource.data.foto == original().get('foto', '')
+        && request.resource.data.audio == original().get('audio', '')
+        && request.resource.data.em == request.time;
+      allow delete: if logado() && eu() in id.split('_') && !aberta()
+        && resource.data.em < request.time - duration.value(30, 'd');
+    }
+
+    // e-mail e aceite dos termos: só a própria pessoa e o dono
+    match /contas/{uid} {
+      allow read: if dono() || (request.auth != null && eu() == uid);
+      allow create, update: if request.auth != null && eu() == uid
+        && request.resource.data.keys().hasOnly(['email','aceitou'])
+        && request.resource.data.email == request.auth.token.email;
     }
 
     match /status/{s} {

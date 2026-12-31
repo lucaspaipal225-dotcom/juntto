@@ -31,7 +31,7 @@ h2{font-size:16px;padding:12px 16px 4px}
 <input class="campo" id="email" type="email" placeholder="E-mail"><input class="campo" id="senha" type="password" placeholder="Senha"><label style="display:block;margin:6px 0"><input type="checkbox" onchange="document.getElementById('senha').type=this.checked?'text':'password'"> Mostrar a senha</label><button class="amar" data-a="entrar">Entrar</button><p><button data-a="esqueci" style="color:inherit;background:none;border:0;text-decoration:underline">Esqueci a senha</button></p></div>
 <header><h1>Painel do dono</h1><button data-a="sair">Sair</button></header><main id="tela"></main><nav id="menu"></nav><div id="aviso" hidden></div></div>
 <script type="module">
-const VERSAO='17';
+const VERSAO='18';
 async function atualizar(){try{const v=(await(await fetch('versao.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d+$/.test(v)||v===VERSAO||document.activeElement?.value)return;if(sessionStorage.getItem('v')===v)return;sessionStorage.setItem('v',v);location.replace(location.pathname+'?v='+v)}catch(e){}}
 atualizar();document.addEventListener('visibilitychange',()=>document.hidden||atualizar());setInterval(atualizar,3e5);
 const V='https://www.gstatic.com/firebasejs/10.12.2/';
@@ -42,7 +42,7 @@ const app=initializeApp({apiKey:"AIzaSyDFnorzAjsO8RUD42g4X5RWfWLEmFgYH2Y",authDo
 const auth=A.getAuth(app),db=F.getFirestore(app);
 const DONO='u7F9VvUkcvTv9qx1pSQD4PQXdnL2';
 const $=s=>document.querySelector(s),esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let pessoas={},banidos={},verificados={},falsos={},denuncias=[],posts={},uso={},suportes={},com='',msgs=[],vendo=null,pararMsgs=null,aba='denuncias',parar=[];
+let pessoas={},banidos={},verificados={},falsos={},denuncias=[],posts={},uso={},suportes={},com='',msgs=[],vendo=null,pararMsgs=null,aba='denuncias',parar=[],cofre={},contas={},caso=null,pedindo='',revelado={},pararCofre=[];
 const GB=1073741824,CAMPOS=[['msg','Mensagens'],['post','Postagens'],['status','Status'],['perfil','Fotos de perfil'],['capa','Capas']];
 const somaDe=u=>CAMPOS.reduce((n,[k])=>n+Math.max(0,u?.[k]||0),0);
 const mb=n=>n<1048576?Math.ceil(n/1024)+' KB':(n/1048576).toFixed(1).replace('.',',')+' MB';
@@ -59,20 +59,33 @@ const telaSuporte=()=>com?`<div class="linha"><button class="bt claro" data-a="v
 const imagem=f=>f?.startsWith('data:image/')?`<img class="foto" src="${esc(f)}" alt="Foto">`:'';
 function telaPerfil(){const {u,capa,lista}=vendo,p=pessoas[u]||{};return `<div class="linha"><button class="bt claro" data-a="voltar">← Voltar</button><b class="cresce">${esc(nomeDe(u))}</b>${seloBt(u)}${botao(u)}</div><h2>Capa</h2>${imagem(capa)||'<p class="com">Sem capa.</p>'}<h2>Foto do perfil</h2>${imagem(p.foto)||'<p class="com">Sem foto.</p>'}<h2>Sobre</h2><p class="tx">${esc(p.bio)||'—'}</p><h2>Postagens (${lista.length})</h2>${lista.map(x=>`<article class="post">${x.texto?`<p class="tx">${esc(x.texto)}</p>`:''}${imagem(x.foto)}<div class="barra"><button class="bt" data-a="tirarPost" data-i="${x.id}">Remover postagem</button></div></article>`).join('')}`}
 const descontar=p=>F.setDoc(F.doc(db,'uso',p.autor),{post:F.increment(-((p.texto?.length||0)+(p.foto?.length||0)+200))},{merge:true}).catch(()=>{});
+const hora=t=>t?new Date(t.toDate?t.toDate():t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'agora';
+// quem foi denunciado em cada caso: o outro lado de quem denunciou
+const linhasCaso=id=>Object.entries(cofre[id]?.por||{}).map(([de,x])=>({de,contra:cofre[id].membros.find(u=>u!==de),...x}));
+const fichaTexto=id=>linhasCaso(id).map(l=>`FICHA DO CASO - JUNTTO\nDenunciado: ${nomeDe(l.contra)}\nE-mail da conta: ${contas[l.contra]?.email||'não registrado'}\nCódigo da conta: ${l.contra}\nDenunciante: ${nomeDe(l.de)} (${contas[l.de]?.email||'e-mail não registrado'})\nMotivo: ${l.motivo}\nData da denúncia: ${hora(l.em)}\nCódigo da conversa: ${id}`).join('\n\n');
+function midia(m,k){if(!m.foto&&!m.audio)return'';if(!revelado[k])return `<button class="bt claro" data-a="revelar" data-i="${k}">👁️ ${m.foto?'Foto':'Áudio'} oculto · tocar para ver</button>`;return imagem(m.foto)+(m.audio?.startsWith('data:audio/')?`<audio controls src="${esc(m.audio)}" style="max-width:100%"></audio>`:'')}
+function telaCofre(){
+ if(caso){const {id}=caso;return `<div class="linha"><button class="bt claro" data-a="voltar">← Fechar</button><b class="cresce">${cofre[id].membros.map(u=>esc(nomeDe(u))).join(' e ')}</b></div><p class="com">⚠️ Conteúdo sexual com criança: não faça print, não baixe e não repasse. Bloqueie e leve a ficha à polícia.</p><div class="chat" style="min-height:0">${caso.msgs.map(m=>{const c=m.apagada?caso.lixo[m.id]:null;return `<div class="msg"><small><b>${esc(nomeDe(m.de))}</b></small>${m.apagada?`<small>🚫 Apagada pela pessoa${c?'':' (sem cópia guardada)'}</small>`:''}${midia(c||m,m.id)}${esc((c||m).texto)}<small>${hora(m.criado)}</small></div>`}).join('')||'<p>Sem mensagens.</p>'}</div>${linhasCaso(id).map(l=>`<h2>${esc(nomeDe(l.contra))}</h2><div class="linha"><span class="cresce">Denunciado por ${esc(nomeDe(l.de))}: ${esc(l.motivo)}</span>${botao(l.contra)}</div>`).join('')}<h2>Ficha do caso</h2><p class="tx" style="user-select:text">${esc(fichaTexto(id))}</p><div class="barra"><button class="bt" data-a="copiarFicha">Copiar ficha</button><button class="bt claro" data-a="encerrar">Arquivar: nada grave</button></div>`}
+ if(pedindo)return `<div class="linha"><button class="bt claro" data-a="voltar">← Voltar</button><b class="cresce">Digite sua senha</b></div><p class="tx">O acesso fica registrado com data e hora.</p><div class="barra"><input type="password" id="cofresenha" placeholder="Senha do painel" style="flex:1;min-width:0;background:var(--c);border:0;border-radius:20px;padding:11px 16px"><button class="bt" data-a="abrirCaso">Abrir</button></div>`;
+ return `<h2>🔒 Cofre</h2><p class="com">Só aparecem conversas denunciadas.</p>`+(Object.keys(cofre).map(id=>`<article class="post">${linhasCaso(id).map(l=>`<div class="linha"><div class="cresce"><b>${esc(nomeDe(l.contra))}</b><small>Denunciado por ${esc(nomeDe(l.de))}: ${esc(l.motivo)} · ${hora(l.em)}</small></div></div>`).join('')}<div class="barra"><button class="bt" data-a="pedirSenha" data-i="${id}">Abrir com senha</button></div></article>`).join('')||'<p class="tx">Nenhum caso aberto.</p>')}
+function fecharCofre(){pararCofre.forEach(f=>f());pararCofre=[];caso=null;pedindo='';revelado={}}
 function desenhar(){
+ if(document.activeElement?.id==='cofresenha')return;
  const escrito=$('#resp')?.value,focado=document.activeElement?.id==='resp';
- $('#tela').innerHTML=vendo?telaPerfil():aba==='espaco'?telaEspaco():aba==='suporte'?telaSuporte():aba==='denuncias'?(denuncias.map(d=>{const p=posts[d.post];return `<article class="post"><div class="linha"><div class="cresce"><b>${esc(nomeDe(d.denunciado))}</b><small>Denunciado por ${esc(nomeDe(d.de))}: ${esc(d.motivo)}</small></div></div>${p?`<p class="tx">${esc(p.texto)}</p>${foto(p.foto)}`:`<p class="tx">${d.post?'Postagem já apagada.':d.perfil?'Denúncia do perfil.':'Denúncia feita na conversa.'}</p>`}<div class="barra">${p?`<button class="bt" data-a="remover" data-i="${d.id}">Remover postagem</button>`:''}<button class="bt claro" data-a="arquivar" data-i="${d.id}">Arquivar</button></div><div class="barra"><button class="bt claro" data-a="ver" data-i="${d.denunciado}">Ver perfil</button>${botao(d.denunciado)}</div></article>`}).join('')||'<p class="linha">Nenhuma denúncia.</p>')
+ $('#tela').innerHTML=vendo?telaPerfil():aba==='cofre'?telaCofre():aba==='espaco'?telaEspaco():aba==='suporte'?telaSuporte():aba==='denuncias'?(denuncias.map(d=>{const p=posts[d.post];return `<article class="post"><div class="linha"><div class="cresce"><b>${esc(nomeDe(d.denunciado))}</b><small>Denunciado por ${esc(nomeDe(d.de))}: ${esc(d.motivo)}</small></div></div>${p?`<p class="tx">${esc(p.texto)}</p>${foto(p.foto)}`:`<p class="tx">${d.post?'Postagem já apagada.':d.perfil?'Denúncia do perfil.':'Denúncia feita na conversa.'}</p>`}<div class="barra">${p?`<button class="bt" data-a="remover" data-i="${d.id}">Remover postagem</button>`:''}<button class="bt claro" data-a="arquivar" data-i="${d.id}">Arquivar</button></div><div class="barra"><button class="bt claro" data-a="ver" data-i="${d.denunciado}">Ver perfil</button>${botao(d.denunciado)}</div></article>`}).join('')||'<p class="linha">Nenhuma denúncia.</p>')
  :`<h2>Contas (${Object.keys(pessoas).length})</h2>`+Object.keys(pessoas).map(u=>`<div class="linha"><div class="cresce"><b>${esc(nomeDe(u))}</b><small>${banidos[u]?'Bloqueada':derrubada(u)?'Bloqueada por denúncias':'Ativa'}${verificados[u]?' · ✔️ verificada':''}${falsos[u]?` · ${falsos[u]} denúncia(s) de conta falsa`:''}</small></div>${seloBt(u)}${botao(u)}</div>`).join('');
  if(escrito)$('#resp')&&($('#resp').value=escrito);if(focado)$('#resp')?.focus();
  const novos=Object.values(suportes).filter(s=>s.novoDono).length;
- $('#menu').innerHTML=[['denuncias','🚩',`Denúncias (${denuncias.length})`],['suporte','💬',`Suporte${novos?` (${novos})`:''}`],['espaco','📊','Espaço'],['contas','👥','Contas']].map(([k,i,r])=>`<button class="${aba===k?'on':''}" data-a="ir" data-i="${k}"><span>${i}</span>${r}</button>`).join('');
+ $('#menu').innerHTML=[['denuncias','🚩',`Denúncias (${denuncias.length})`],['cofre','🔒',`Cofre (${Object.keys(cofre).length})`],['suporte','💬',`Suporte${novos?` (${novos})`:''}`],['espaco','📊','Espaço'],['contas','👥','Contas']].map(([k,i,r])=>`<button class="${aba===k?'on':''}" data-a="ir" data-i="${k}"><span>${i}</span>${r}</button>`).join('');
 }
 A.onAuthStateChanged(auth,u=>{
- parar.forEach(f=>f());parar=[];pararMsgs?.();pararMsgs=null;com='';$('#tela').innerHTML='';$('#menu').innerHTML='';
+ parar.forEach(f=>f());parar=[];fecharCofre();cofre={};contas={};pararMsgs?.();pararMsgs=null;com='';$('#tela').innerHTML='';$('#menu').innerHTML='';
  if(!u){$('#abre').hidden=false;return}
  if(u.uid!==DONO){aviso('Essa conta não é a do dono.');return A.signOut(auth)}
  $('#abre').hidden=true;
  const ouvir=(c,f)=>parar.push(F.onSnapshot(F.collection(db,c),async s=>{try{await f(s);desenhar()}catch(e){falhou(e)}},falhou));
+ ouvir('cofre',s=>{cofre={};s.forEach(d=>cofre[d.id]=d.data());if(caso&&!cofre[caso.id])fecharCofre()});
+ ouvir('contas',s=>{contas={};s.forEach(d=>contas[d.id]=d.data())});
  ouvir('uso',s=>{uso={};s.forEach(d=>uso[d.id]=d.data())});
  ouvir('suporte',s=>{suportes={};s.forEach(d=>suportes[d.id]=d.data())});
  ouvir('verificados',s=>{verificados={};s.forEach(d=>verificados[d.id]=1)});  ouvir('falsos',s=>{falsos={};s.forEach(d=>falsos[d.id]=d.data().de?.length||0)});  ouvir('users',s=>{pessoas={};s.forEach(d=>pessoas[d.id]=d.data())});
@@ -85,7 +98,13 @@ const acoes={
  entrar:()=>A.signInWithEmailAndPassword(auth,$('#email').value.trim(),$('#senha').value),
  sair:()=>A.signOut(auth),
  ir:i=>{aba=i;acoes.voltar()},
- voltar:()=>{pararMsgs?.();pararMsgs=null;com='';msgs=[];vendo=null;desenhar()},
+ voltar:()=>{fecharCofre();document.activeElement?.blur();pararMsgs?.();pararMsgs=null;com='';msgs=[];vendo=null;desenhar()},
+ pedirSenha:id=>{pedindo=id;desenhar();$('#cofresenha').focus()},
+ abrirCaso:async()=>{const id=pedindo,s=$('#cofresenha').value;if(!s)return aviso('Digite a senha.');await A.reauthenticateWithCredential(auth.currentUser,A.EmailAuthProvider.credential(auth.currentUser.email,s));await F.addDoc(F.collection(db,'cofreAcessos'),{caso:id,quem:auth.currentUser.email,quando:F.serverTimestamp()});document.activeElement?.blur();pedindo='';caso={id,msgs:[],lixo:{}};
+  pararCofre=[F.onSnapshot(F.query(F.collection(db,'conversas',id,'msgs'),F.orderBy('criado')),x=>{caso.msgs=x.docs.map(d=>({id:d.id,...d.data()}));desenhar()},falhou),F.onSnapshot(F.collection(db,'lixeira',id,'msgs'),x=>{caso.lixo={};x.forEach(d=>caso.lixo[d.id]=d.data());desenhar()},falhou)];desenhar();$('#tela').scrollTop=0},
+ revelar:k=>{revelado[k]=1;desenhar()},
+ copiarFicha:async()=>{try{await navigator.clipboard.writeText(fichaTexto(caso.id));aviso('Ficha copiada.')}catch(e){aviso('Não deu para copiar. Segure o dedo no texto.')}},
+ encerrar:async()=>{const id=caso.id;if(!confirm('Arquivar o caso? O acesso à conversa se fecha.'))return;fecharCofre();await F.deleteDoc(F.doc(db,'cofre',id));desenhar()},
  ver:async u=>{const c=await F.getDoc(F.doc(db,'capas',u)),l=await F.getDocs(F.query(F.collection(db,'posts'),F.where('autor','==',u)));vendo={u,capa:c.exists()?c.data().foto:'',lista:l.docs.map(d=>({id:d.id,...d.data()}))};desenhar();$('#tela').scrollTop=0},
  tirarPost:async i=>{const p=vendo.lista.find(x=>x.id===i);if(!confirm('Remover a postagem?'))return;await F.deleteDoc(F.doc(db,'posts',i));await descontar(p);vendo.lista=vendo.lista.filter(x=>x.id!==i);desenhar();aviso('Postagem removida.')},
  abrir:u=>{pararMsgs?.();com=u;msgs=[];desenhar();pararMsgs=F.onSnapshot(F.query(F.collection(db,'suporte',u,'msgs'),F.orderBy('criado'),F.limit(100)),s=>{msgs=s.docs.map(d=>d.data());if(suportes[u]?.novoDono)F.setDoc(F.doc(db,'suporte',u),{novoDono:false},{merge:true}).catch(()=>{});desenhar();$('#tela').scrollTop=1e6},falhou)},
