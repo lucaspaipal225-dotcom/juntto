@@ -1,0 +1,77 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function logado() { return request.auth != null; }
+    function eu() { return request.auth.uid; }
+    function texto(v, max) { return v is string && v.size() <= max; }
+
+    match /users/{uid} {
+      allow read: if logado();
+      allow create, update: if logado() && eu() == uid
+        && request.resource.data.keys().hasOnly(['nome','bio','criado'])
+        && texto(request.resource.data.nome, 30)
+        && texto(request.resource.data.bio, 160);
+      match /bloqueados/{outro} {
+        allow read, write: if logado() && eu() == uid;
+      }
+    }
+
+    match /amizades/{id} {
+      allow read, delete: if logado() && eu() in resource.data.membros;
+      allow create: if logado()
+        && request.resource.data.de == eu()
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.membros.size() == 2
+        && eu() in request.resource.data.membros
+        && id == request.resource.data.membros[0] + '_' + request.resource.data.membros[1]
+        && !exists(/databases/$(database)/documents/users/$(request.resource.data.membros[0])/bloqueados/$(eu()))
+        && !exists(/databases/$(database)/documents/users/$(request.resource.data.membros[1])/bloqueados/$(eu()));
+      allow update: if logado() && eu() in resource.data.membros
+        && resource.data.de != eu()
+        && request.resource.data.status == 'aceita'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+    }
+
+    match /posts/{post} {
+      allow read: if logado();
+      allow create: if logado() && request.resource.data.autor == eu()
+        && request.resource.data.keys().hasOnly(['autor','nome','texto','foto','curtidas','criado'])
+        && texto(request.resource.data.nome, 30)
+        && texto(request.resource.data.texto, 300)
+        && texto(request.resource.data.foto, 900000)
+        && request.resource.data.curtidas.size() == 0;
+      allow update: if logado()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['curtidas'])
+        && request.resource.data.curtidas.toSet()
+             .difference(resource.data.curtidas.toSet())
+             .union(resource.data.curtidas.toSet().difference(request.resource.data.curtidas.toSet()))
+             .hasOnly([eu()]);
+      allow delete: if logado() && resource.data.autor == eu();
+
+      match /comentarios/{c} {
+        allow read: if logado();
+        allow create: if logado() && request.resource.data.autor == eu()
+          && texto(request.resource.data.nome, 30)
+          && texto(request.resource.data.texto, 200);
+        allow delete: if logado() && resource.data.autor == eu();
+      }
+    }
+
+    match /conversas/{id}/msgs/{m} {
+      function participa() { return logado() && eu() in id.split('_'); }
+      function amigos() {
+        return get(/databases/$(database)/documents/amizades/$(id)).data.status == 'aceita';
+      }
+      allow read: if participa() && amigos();
+      allow create: if participa() && amigos()
+        && request.resource.data.de == eu()
+        && texto(request.resource.data.texto, 500)
+        && texto(request.resource.data.foto, 900000);
+      allow delete: if participa() && resource.data.de == eu();
+    }
+
+    match /denuncias/{d} {
+      allow create: if logado() && request.resource.data.de == eu();
+    }
+  }
+}
