@@ -24,14 +24,14 @@ nav{display:flex;border-top:1px solid #e8e1f3;padding:8px 0}nav button{flex:1;fo
 .com{padding:4px 16px;font-size:14px;overflow-wrap:anywhere}
 h2{font-size:16px;padding:12px 16px 4px}
 .chat{display:flex;flex-direction:column;gap:8px;padding:12px;background:var(--c);min-height:100%}
-.msg{max-width:80%;background:#fff;border-radius:16px;padding:9px 13px;align-self:flex-start;overflow-wrap:anywhere}.msg.eu{align-self:flex-end;background:#e6d8fa}.msg img{max-width:100%;border-radius:10px;display:block}
+.msg{max-width:80%;background:#fff;border-radius:16px;padding:9px 13px;align-self:flex-start;overflow-wrap:anywhere}.msg.eu{align-self:flex-end;background:#e6d8fa}.msg small{display:block;font-size:11px;color:var(--m)}.medidor{height:14px;margin:0 16px;background:var(--c);border-radius:8px;overflow:hidden}.medidor i{display:block;height:100%;background:var(--r)}.bola{background:#e11d48;color:#fff;border-radius:9px;padding:1px 6px;font-size:11px;font-style:normal}.msg img{max-width:100%;border-radius:10px;display:block}
 #aviso{position:absolute;left:16px;right:16px;bottom:90px;background:var(--e);color:#fff;border-radius:12px;padding:12px;text-align:center;z-index:8}
 </style></head><body><div id="app">
 <div id="abre"><div class="logo">JUNTTO</div><p><b>Painel do dono</b></p>
 <input class="campo" id="email" type="email" placeholder="E-mail"><input class="campo" id="senha" type="password" placeholder="Senha"><label style="display:block;margin:6px 0"><input type="checkbox" onchange="document.getElementById('senha').type=this.checked?'text':'password'"> Mostrar a senha</label><button class="amar" data-a="entrar">Entrar</button><p><button data-a="esqueci" style="color:inherit;background:none;border:0;text-decoration:underline">Esqueci a senha</button></p></div>
 <header><h1>Painel do dono</h1><button data-a="sair">Sair</button></header><main id="tela"></main><nav id="menu"></nav><div id="aviso" hidden></div></div>
 <script type="module">
-const VERSAO='10';
+const VERSAO='11';
 async function atualizar(){try{const v=(await(await fetch('versao.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d+$/.test(v)||v===VERSAO||document.activeElement?.value)return;if(sessionStorage.getItem('v')===v)return;sessionStorage.setItem('v',v);location.replace(location.pathname+'?v='+v)}catch(e){}}
 atualizar();document.addEventListener('visibilitychange',()=>document.hidden||atualizar());setInterval(atualizar,3e5);
 const V='https://www.gstatic.com/firebasejs/10.12.2/';
@@ -42,23 +42,37 @@ const app=initializeApp({apiKey:"AIzaSyDFnorzAjsO8RUD42g4X5RWfWLEmFgYH2Y",authDo
 const auth=A.getAuth(app),db=F.getFirestore(app);
 const DONO='u7F9VvUkcvTv9qx1pSQD4PQXdnL2';
 const $=s=>document.querySelector(s),esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let pessoas={},banidos={},denuncias=[],posts={},aba='denuncias',parar=[];
+let pessoas={},banidos={},denuncias=[],posts={},uso={},suportes={},com='',msgs=[],vendo=null,pararMsgs=null,aba='denuncias',parar=[];
+const GB=1073741824,CAMPOS=[['msg','Mensagens'],['post','Postagens'],['status','Status'],['perfil','Fotos de perfil'],['capa','Capas']];
+const somaDe=u=>CAMPOS.reduce((n,[k])=>n+Math.max(0,u?.[k]||0),0);
+const mb=n=>n<1048576?Math.ceil(n/1024)+' KB':(n/1048576).toFixed(1).replace('.',',')+' MB';
 let tAv;const aviso=t=>{const a=$('#aviso');a.textContent=t;a.hidden=false;clearTimeout(tAv);tAv=setTimeout(()=>a.hidden=true,3500)};
 const falhou=e=>aviso(e.code==='permission-denied'?'Sem permissão. Publique as regras novas.':e.code==='auth/invalid-credential'?'E-mail ou senha errados.':'Não deu certo: '+(e.code||e.message));
 const nomeDe=u=>pessoas[u]?.nome||'Alguém';
 const foto=f=>f?.startsWith('data:image/')?`<img class="foto" src="${esc(f)}" alt="Foto">`:'';
 const botao=u=>u===DONO?'<b>Você</b>':banidos[u]?`<button class="bt claro" data-a="liberar" data-i="${u}">Desbloquear</button>`:`<button class="bt" data-a="bloquear" data-i="${u}">Bloquear conta</button>`;
+function telaEspaco(){const l=Object.entries(uso),total=l.reduce((n,[,u])=>n+somaDe(u),0),pc=total/GB*100;
+ return `<h2>Armazenamento</h2><p class="tx">${mb(total)} de 1 GB grátis (${pc.toFixed(1).replace('.',',')}%)</p><div class="medidor"><i style="width:${Math.min(100,Math.max(1,pc))}%"></i></div>${pc>=70?'<p class="tx"><b>⚠️ Atenção: o espaço grátis está acabando.</b></p>':''}<p class="com">Estimativa. Conta o que for enviado a partir da versão 11; o número oficial fica no Firebase, em Firestore → Uso.</p><h2>Por tipo</h2>${CAMPOS.map(([k,n])=>`<div class="linha"><span class="cresce">${n}</span><b>${mb(l.reduce((s,[,u])=>s+Math.max(0,u[k]||0),0))}</b></div>`).join('')}<h2>Quem mais usa</h2>${l.sort((a,b)=>somaDe(b[1])-somaDe(a[1])).slice(0,20).map(([id,u])=>`<div class="linha"><span class="cresce">${esc(nomeDe(id))}</span><b>${mb(somaDe(u))}</b></div>`).join('')||'<p class="linha">Nada contado ainda.</p>'}`}
+const telaSuporte=()=>com?`<div class="linha"><button class="bt claro" data-a="voltar">← Voltar</button><b class="cresce">${esc(nomeDe(com))}</b></div><div class="chat">${msgs.map(m=>`<div class="msg ${m.de===DONO?'eu':''}">${esc(m.texto)}<small>${m.criado?m.criado.toDate().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'agora'}</small></div>`).join('')}</div><div class="barra"><input type="text" id="resp" maxlength="500" placeholder="Responder"><button class="bt" data-a="responder">Enviar</button></div>`:Object.entries(suportes).sort((a,b)=>b[1].em-a[1].em).map(([u,s])=>`<button class="linha" style="width:100%" data-a="abrir" data-i="${u}"><span class="cresce"><b>${esc(s.nome||nomeDe(u))}</b><small>${esc(s.ult)}</small></span>${s.novoDono?'<em class="bola">novo</em>':''}</button>`).join('')||'<p class="linha">Nenhum pedido de suporte.</p>';
+const imagem=f=>f?.startsWith('data:image/')?`<img class="foto" src="${esc(f)}" alt="Foto">`:'';
+function telaPerfil(){const {u,capa,lista}=vendo,p=pessoas[u]||{};return `<div class="linha"><button class="bt claro" data-a="voltar">← Voltar</button><b class="cresce">${esc(nomeDe(u))}</b>${botao(u)}</div><h2>Capa</h2>${imagem(capa)||'<p class="com">Sem capa.</p>'}<h2>Foto do perfil</h2>${imagem(p.foto)||'<p class="com">Sem foto.</p>'}<h2>Sobre</h2><p class="tx">${esc(p.bio)||'—'}</p><h2>Postagens (${lista.length})</h2>${lista.map(x=>`<article class="post">${x.texto?`<p class="tx">${esc(x.texto)}</p>`:''}${imagem(x.foto)}<div class="barra"><button class="bt" data-a="tirarPost" data-i="${x.id}">Remover postagem</button></div></article>`).join('')}`}
+const descontar=p=>F.setDoc(F.doc(db,'uso',p.autor),{post:F.increment(-((p.texto?.length||0)+(p.foto?.length||0)+200))},{merge:true}).catch(()=>{});
 function desenhar(){
- $('#tela').innerHTML=aba==='denuncias'?(denuncias.map(d=>{const p=posts[d.post];return `<article class="post"><div class="linha"><div class="cresce"><b>${esc(nomeDe(d.denunciado))}</b><small>Denunciado por ${esc(nomeDe(d.de))}: ${esc(d.motivo)}</small></div></div>${p?`<p class="tx">${esc(p.texto)}</p>${foto(p.foto)}`:`<p class="tx">${d.post?'Postagem já apagada.':'Denúncia feita na conversa.'}</p>`}<div class="barra">${p?`<button class="bt" data-a="remover" data-i="${d.id}">Remover postagem</button>`:''}<button class="bt claro" data-a="arquivar" data-i="${d.id}">Arquivar</button></div><div class="barra">${botao(d.denunciado)}</div></article>`}).join('')||'<p class="linha">Nenhuma denúncia.</p>')
+ const escrito=$('#resp')?.value,focado=document.activeElement?.id==='resp';
+ $('#tela').innerHTML=vendo?telaPerfil():aba==='espaco'?telaEspaco():aba==='suporte'?telaSuporte():aba==='denuncias'?(denuncias.map(d=>{const p=posts[d.post];return `<article class="post"><div class="linha"><div class="cresce"><b>${esc(nomeDe(d.denunciado))}</b><small>Denunciado por ${esc(nomeDe(d.de))}: ${esc(d.motivo)}</small></div></div>${p?`<p class="tx">${esc(p.texto)}</p>${foto(p.foto)}`:`<p class="tx">${d.post?'Postagem já apagada.':d.perfil?'Denúncia do perfil.':'Denúncia feita na conversa.'}</p>`}<div class="barra">${p?`<button class="bt" data-a="remover" data-i="${d.id}">Remover postagem</button>`:''}<button class="bt claro" data-a="arquivar" data-i="${d.id}">Arquivar</button></div><div class="barra"><button class="bt claro" data-a="ver" data-i="${d.denunciado}">Ver perfil</button>${botao(d.denunciado)}</div></article>`}).join('')||'<p class="linha">Nenhuma denúncia.</p>')
  :`<h2>Contas (${Object.keys(pessoas).length})</h2>`+Object.keys(pessoas).map(u=>`<div class="linha"><div class="cresce"><b>${esc(nomeDe(u))}</b><small>${banidos[u]?'Bloqueada':'Ativa'}</small></div>${botao(u)}</div>`).join('');
- $('#menu').innerHTML=[['denuncias','🚩',`Denúncias (${denuncias.length})`],['contas','👥','Contas']].map(([k,i,r])=>`<button class="${aba===k?'on':''}" data-a="ir" data-i="${k}"><span>${i}</span>${r}</button>`).join('');
+ if(escrito)$('#resp')&&($('#resp').value=escrito);if(focado)$('#resp')?.focus();
+ const novos=Object.values(suportes).filter(s=>s.novoDono).length;
+ $('#menu').innerHTML=[['denuncias','🚩',`Denúncias (${denuncias.length})`],['suporte','💬',`Suporte${novos?` (${novos})`:''}`],['espaco','📊','Espaço'],['contas','👥','Contas']].map(([k,i,r])=>`<button class="${aba===k?'on':''}" data-a="ir" data-i="${k}"><span>${i}</span>${r}</button>`).join('');
 }
 A.onAuthStateChanged(auth,u=>{
- parar.forEach(f=>f());parar=[];$('#tela').innerHTML='';$('#menu').innerHTML='';
+ parar.forEach(f=>f());parar=[];pararMsgs?.();pararMsgs=null;com='';$('#tela').innerHTML='';$('#menu').innerHTML='';
  if(!u){$('#abre').hidden=false;return}
  if(u.uid!==DONO){aviso('Essa conta não é a do dono.');return A.signOut(auth)}
  $('#abre').hidden=true;
  const ouvir=(c,f)=>parar.push(F.onSnapshot(F.collection(db,c),async s=>{try{await f(s);desenhar()}catch(e){falhou(e)}},falhou));
+ ouvir('uso',s=>{uso={};s.forEach(d=>uso[d.id]=d.data())});
+ ouvir('suporte',s=>{suportes={};s.forEach(d=>suportes[d.id]=d.data())});
  ouvir('users',s=>{pessoas={};s.forEach(d=>pessoas[d.id]=d.data())});
  ouvir('banidos',s=>{banidos={};s.forEach(d=>banidos[d.id]=1)});
  ouvir('denuncias',async s=>{denuncias=s.docs.map(d=>({id:d.id,...d.data()}));for(const d of denuncias){if(!d.post)continue;const p=await F.getDoc(F.doc(db,'posts',d.post));posts[d.post]=p.exists()?p.data():null}});
@@ -68,8 +82,13 @@ const acoes={
  esqueci:async()=>{const e=$('#email').value.trim();if(!e)return aviso('Digite seu e-mail primeiro.');await A.sendPasswordResetEmail(auth,e);aviso('Enviamos um link. Veja também o spam.')},
  entrar:()=>A.signInWithEmailAndPassword(auth,$('#email').value.trim(),$('#senha').value),
  sair:()=>A.signOut(auth),
- ir:i=>{aba=i;desenhar()},
- remover:async i=>{const d=denuncias.find(x=>x.id===i);if(!confirm('Remover a postagem?'))return;await F.deleteDoc(F.doc(db,'posts',d.post));posts[d.post]=null;await F.deleteDoc(F.doc(db,'denuncias',i));aviso('Postagem removida.')},
+ ir:i=>{aba=i;acoes.voltar()},
+ voltar:()=>{pararMsgs?.();pararMsgs=null;com='';msgs=[];vendo=null;desenhar()},
+ ver:async u=>{const c=await F.getDoc(F.doc(db,'capas',u)),l=await F.getDocs(F.query(F.collection(db,'posts'),F.where('autor','==',u)));vendo={u,capa:c.exists()?c.data().foto:'',lista:l.docs.map(d=>({id:d.id,...d.data()}))};desenhar();$('#tela').scrollTop=0},
+ tirarPost:async i=>{const p=vendo.lista.find(x=>x.id===i);if(!confirm('Remover a postagem?'))return;await F.deleteDoc(F.doc(db,'posts',i));await descontar(p);vendo.lista=vendo.lista.filter(x=>x.id!==i);desenhar();aviso('Postagem removida.')},
+ abrir:u=>{pararMsgs?.();com=u;msgs=[];desenhar();pararMsgs=F.onSnapshot(F.query(F.collection(db,'suporte',u,'msgs'),F.orderBy('criado'),F.limit(100)),s=>{msgs=s.docs.map(d=>d.data());if(suportes[u]?.novoDono)F.setDoc(F.doc(db,'suporte',u),{novoDono:false},{merge:true}).catch(()=>{});desenhar();$('#tela').scrollTop=1e6},falhou)},
+ responder:async()=>{const i=$('#resp'),t=i.value.trim();if(!t)return;const u=com;i.value='';try{await F.addDoc(F.collection(db,'suporte',u,'msgs'),{de:DONO,texto:t,criado:F.serverTimestamp()});await F.setDoc(F.doc(db,'suporte',u),{ult:t.slice(0,60),em:Date.now(),novoUser:true,novoDono:false},{merge:true})}catch(x){i.value=t;throw x}},
+ remover:async i=>{const d=denuncias.find(x=>x.id===i);if(!confirm('Remover a postagem?'))return;const p=posts[d.post];await F.deleteDoc(F.doc(db,'posts',d.post));posts[d.post]=null;if(p)await descontar(p);await F.deleteDoc(F.doc(db,'denuncias',i));aviso('Postagem removida.')},
  arquivar:i=>F.deleteDoc(F.doc(db,'denuncias',i)),
  bloquear:async u=>{if(confirm('Bloquear a conta de '+nomeDe(u)+'?'))await F.setDoc(F.doc(db,'banidos',u),{quando:F.serverTimestamp()})},
  liberar:u=>F.deleteDoc(F.doc(db,'banidos',u))

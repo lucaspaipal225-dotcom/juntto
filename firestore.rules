@@ -60,6 +60,28 @@ service cloud.firestore {
         && texto(request.resource.data.foto, 300000);
     }
 
+    // quanto cada conta ocupa (o dono acompanha no painel)
+    match /uso/{uid} {
+      allow read: if dono() || (logado() && eu() == uid);
+      allow write: if dono() || (logado() && eu() == uid
+        && request.resource.data.keys().hasOnly(['msg','post','status','perfil','capa']));
+    }
+
+    // conversa de suporte: só a própria pessoa e o dono
+    match /suporte/{uid} {
+      allow read: if dono() || (logado() && eu() == uid);
+      allow create, update: if dono() || (logado() && eu() == uid
+        && request.resource.data.keys().hasOnly(['nome','ult','em','novoDono','novoUser'])
+        && texto(request.resource.data.nome, 30)
+        && texto(request.resource.data.ult, 60));
+      match /msgs/{m} {
+        allow read: if dono() || (logado() && eu() == uid);
+        allow create: if (dono() || (logado() && eu() == uid))
+          && request.resource.data.de == eu()
+          && texto(request.resource.data.texto, 500);
+      }
+    }
+
     match /amizades/{id} {
       allow read, delete: if logado() && eu() in resource.data.membros;
       allow create: if logado()
