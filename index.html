@@ -39,6 +39,7 @@ h2{font-size:16px;padding:12px 16px 4px}
 #lig{position:fixed;inset:0;z-index:90;background:#3b0d73;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:24px;text-align:center}#lig[hidden],#lig [hidden]{display:none}#lnome{font-size:28px;font-weight:900}
 .rod{display:flex;align-items:center;gap:8px;padding:6px 8px}.pilula{flex:1;min-width:0;display:flex;align-items:center;background:#fff;border:1px solid #e3dcf0;border-radius:26px;padding:0 4px;box-shadow:0 1px 3px #0001}.pilula input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#1f1438;padding:13px 4px;font:inherit}.ic{display:flex;align-items:center;justify-content:center;width:40px;height:44px;flex:none;border:0;background:none;color:#6f6785;cursor:pointer}.redondo{width:50px;height:50px;border-radius:50%;border:0;background:#6a1fb5;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}#rec{color:#1f1438}#emojis{display:flex;flex-wrap:wrap;padding:4px 8px}#emojis[hidden],.rod [hidden]{display:none}#emojis button{font-size:24px;border:0;background:none;padding:6px;width:12.5%}
 #abre .espera{display:none;text-align:center}#abre.carregando .espera{display:block}#abre.carregando>:not(.logo):not(.espera):not(p:first-of-type){display:none}
+#banido{position:fixed;inset:0;z-index:40;background:#fff;color:#1f1535;display:flex;flex-direction:column}#banido[hidden]{display:none}#bmsgs{flex:1;min-height:0;overflow:auto}#banido>.barra{flex:none}
 </style></head><body><div id="app">
 <div id="abre" class="carregando">
  <div class="logo">JUNTTO</div><p><b>Amizades que conectam Rondônia.</b></p>
@@ -53,9 +54,9 @@ h2{font-size:16px;padding:12px 16px 4px}
  <p style="margin-top:12px"><button data-a="esqueci" style="color:#fff;text-decoration:underline">Esqueci a senha</button></p>
 </div>
 <header id="topo"></header><main id="tela"></main><nav id="menu"></nav>
-<div id="trava" hidden><div class="logo">JUNTTO</div><p>🔒 Bloqueado</p><button class="amar" data-a="destravar">Desbloquear</button><button data-a="sairTrava" style="color:#fff;text-decoration:underline">Entrar com e-mail e senha</button></div><div id="lig" hidden><div id="lnome"></div><p id="lsit"></p><audio id="voz" autoplay></audio><button class="amar" id="latender" data-a="atender">✅ Atender</button><button class="amar" id="lmudo" data-a="mudo">🎙️ Desligar meu microfone</button><button class="amar" data-a="desligar" style="background:#e11d48;color:#fff">📵 Desligar</button></div><div id="st" hidden></div><div id="aviso" hidden></div></div>
+<div id="trava" hidden><div class="logo">JUNTTO</div><p>🔒 Bloqueado</p><button class="amar" data-a="destravar">Desbloquear</button><button data-a="sairTrava" style="color:#fff;text-decoration:underline">Entrar com e-mail e senha</button></div><div id="banido" hidden><div class="linha"><b class="cresce">🚫 Conta bloqueada</b><button data-a="sair">Sair</button></div><div id="bmsgs" class="chat"></div><div class="barra"><label class="bt claro" style="flex:none" aria-label="Mandar foto ou print">🖼️<input type="file" accept="image/*" data-f="sup" hidden></label><input type="text" id="bsup" maxlength="500" placeholder="Explique o que aconteceu"><button class="bt" data-a="enviarBanido" style="flex:none">➤</button></div></div><div id="lig" hidden><div id="lnome"></div><p id="lsit"></p><audio id="voz" autoplay></audio><button class="amar" id="latender" data-a="atender">✅ Atender</button><button class="amar" id="lmudo" data-a="mudo">🎙️ Desligar meu microfone</button><button class="amar" data-a="desligar" style="background:#e11d48;color:#fff">📵 Desligar</button></div><div id="st" hidden></div><div id="aviso" hidden></div></div>
 <script type="module">
-const VERSAO='14';
+const VERSAO='15';
 async function atualizar(){try{const v=(await(await fetch('versao.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d+$/.test(v)||v===VERSAO||document.activeElement?.value)return;if(sessionStorage.getItem('v')===v)return;sessionStorage.setItem('v',v);location.replace(location.pathname+'?v='+v)}catch(e){}}
 atualizar();document.addEventListener('visibilitychange',()=>document.hidden||atualizar());setInterval(atualizar,3e5);
 const V='https://www.gstatic.com/firebasejs/10.12.2/';
@@ -84,12 +85,13 @@ function limparUltimas(){Object.values(pararUlt).forEach(f=>f());pararUlt={};ult
 function ouvirUltimas(){amigos().forEach(u=>{if(pararUlt[u])return;pararUlt[u]=F.onSnapshot(F.query(F.collection(db,'conversas',idPar(u),'msgs'),F.orderBy('criado','desc'),F.limit(30)),s=>{const l=s.docs.map(d=>d.data());ultimas[u]={m:l[0],novas:l.filter(m=>m.de!==eu&&m.lida!==true).length};if(!bloq[u]&&!(aba==='chat'&&com===u&&!document.hidden))s.docs.forEach(d=>{const m=d.data();if(m.de!==eu&&m.lida===false)F.updateDoc(F.doc(db,'conversas',idPar(u),'msgs',d.id),{lida:'entregue'}).catch(()=>{})});desenhar()},()=>{delete pararUlt[u]})})}
 const avisar=(para,tipo)=>para===eu?0:F.addDoc(F.collection(db,'users',para,'avisos'),{de:eu,tipo,criado:F.serverTimestamp()}).catch(()=>{});
 A.onAuthStateChanged(auth,async u=>{
- $('#abre').classList.remove('carregando');
+ $('#abre').classList.remove('carregando');$('#banido').hidden=true;
  fecharSt();limparUltimas();avisos=[];status=[];meus={};busca='';resposta='';
  encerrar(false);parar.forEach(f=>f());parar=[];sup=null;supMsgs=[];pararChat?.();pararChat=null;pararPres?.();pararPres=null;pres=null;
  if(!u){eu=null;aba='inicio';amizades=[];posts=[];pessoas={};coms={};msgs=[];bloq={};$('#tela').innerHTML='';$('#trava').hidden=true;digitou=false;$('#maior').checked=false;$('#abre').hidden=false;return}
  eu=u.uid;
- try{if((await F.getDoc(F.doc(db,'banidos',eu))).exists()){aviso('Sua conta foi bloqueada pelo dono do Juntto.');return A.signOut(auth)}}catch(e){}
+ try{if((await F.getDoc(F.doc(db,'banidos',eu))).exists())return telaBanido()}catch(e){}
+  parar.push(F.onSnapshot(F.doc(db,'banidos',eu),d=>{if(d.exists())location.reload()},()=>{}));
  $('#abre').hidden=true;presente();
  if(!digitou)travar();
  if(temPush()&&Notification.permission==='granted')inscrever().then(()=>desenhar()).catch(()=>{});
@@ -194,7 +196,7 @@ function achados(){const q=busca.toLowerCase(),ids=Object.keys(pessoas).filter(u
 const telas={
  inicio:()=>caixaAviso()+faixa()+escrever()+listaPosts(p=>!p.grupo),
  avisos:()=>caixaAviso()+(pedidos().length?'<h2>Pedidos de amizade</h2>'+pedidos().map(outro).map(linhaPessoa).join(''):'')+(avisos.filter(x=>!bloq[x.de]).map(x=>`<div class="linha">${av(nomeDe(x.de),x.de)}<div class="cresce"><b>${esc(nomeDe(x.de))}</b><small>${({curtiu:'curtiu sua postagem',comentou:'comentou sua postagem',aceitou:'aceitou seu pedido de amizade'})[x.tipo]||''}</small></div></div>`).join('')||'<p class="linha">Nenhuma notificação.</p>')+(avisos.length?'<div class="barra"><button class="bt claro cresce" data-a="limparAvisos">Limpar</button></div>':''),
- suporte:()=>`<div class="chat"><div class="msg">Olá! Escreva sua dúvida ou problema. O responsável pelo Juntto responde assim que puder.</div>${supMsgs.map(m=>`<div class="msg ${m.de===eu?'eu':''}">${esc(m.texto)}<small>${quando(ms(m))}</small></div>`).join('')}</div>`,
+ suporte:()=>`<div class="chat"><div class="msg">Olá! Escreva sua dúvida ou problema. O responsável pelo Juntto responde assim que puder.</div>${supMsgs.map(bolhaSup).join('')}</div>`,
  pessoas:()=>`<div class="barra"><input type="text" id="busca" placeholder="Procurar pessoas pelo nome" value="${esc(busca)}"></div><div id="achados">${achados()}</div>`,
  mensagens:()=>`<div class="barra"><input type="text" id="filtro" placeholder="Pesquisar conversa" value="${esc(filtro)}"></div><div class="barra"><button class="bt claro cresce" data-a="novoGrupo">👥 Novo grupo</button></div>`+(conversas()||'<p class="linha">Adicione um amigo para conversar.</p>'),
  chat:()=>`<div class="chat">${msgs.filter(m=>!bloq[m.de]&&!(m.audio&&Date.now()-ms(m)>30*DIA)).map((m,i,l)=>`${i&&dia(ms(l[i-1]))===dia(ms(m))?'':`<div class="dia">${dia(ms(m))}</div>`}<div class="msg ${m.de===eu?'eu':''} ${sel===m.id?'sel':''}" data-a="marcar" data-i="${m.id}">${ehG(com)&&m.de!==eu?`<b style="display:block;font-size:12px">${esc(nomeDe(m.de))}</b>`:''}${m.apagada?'<i class="apagada">🚫 Mensagem apagada</i>':`${m.r?`<div class="cit">${esc(m.r)}</div>`:''}${m.audio?.startsWith('data:audio/')?`<audio controls src="${esc(m.audio)}"></audio>`:m.foto?.startsWith('data:image/')?`<img src="${esc(m.foto)}" alt="Foto">`:esc(m.texto)}`}<small>${new Date(ms(m)).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} ${m.de===eu&&!m.apagada?tique(m):''}</small>${m.apagada?'':reacoes(m)}${sel===m.id&&!m.apagada?`<div class="acoesMsg">${EMOJIS.map(e=>`<button data-a="reagir" data-i="${e}">${e}</button>`).join('')}<button class="bt claro" data-a="responder" data-i="${m.id}">↩️ Responder</button>${m.de===eu?`<button class="bt claro" data-a="apagarMsg" data-i="${m.id}">🗑️ Apagar</button>`:''}</div>`:''}</div>`).join('')}</div>`,
@@ -209,6 +211,17 @@ const mais=(c,n)=>conta({[c]:F.increment(n)});
 const tam=o=>['texto','foto','audio','dados'].reduce((n,k)=>n+(o?.[k]?.length||0),200);
 let sup=null,supMsgs=[],pararSup=null;
 const marcaSup=d=>F.setDoc(F.doc(db,'suporte',eu),d,{merge:true});
+const bolhaSup=m=>`<div class="msg ${m.de===eu?'eu':''}">${m.foto?.startsWith('data:image/')?`<img class="foto" src="${esc(m.foto)}" alt="Foto">`:''}${esc(m.texto)}<small>${quando(ms(m))}</small></div>`;
+async function mandaSup(texto,foto=''){
+ if(foto.length>300000)return aviso('Essa foto ficou grande demais. Recorte o print e tente de novo.');
+ await marcaSup({nome:(perfil?.nome||auth.currentUser?.displayName||'').slice(0,30),ult:(texto||'📷 Foto').slice(0,60),em:Date.now(),novoDono:true});
+ await F.addDoc(F.collection(db,'suporte',eu,'msgs'),{de:eu,texto,foto,criado:F.serverTimestamp()})}
+// conta bloqueada: só o suporte funciona; quando o dono desbloquear, o app volta sozinho
+function telaBanido(){$('#abre').hidden=true;$('#trava').hidden=true;$('#banido').hidden=false;
+ const desenhaBanido=l=>{$('#bmsgs').innerHTML='<div class="msg">Sua conta foi bloqueada. Se você acha que foi engano, explique aqui e, se quiser, mande um print. O responsável vai conferir.</div>'+l.map(bolhaSup).join('');$('#bmsgs').scrollTop=1e6};
+ desenhaBanido([]);
+ parar.push(F.onSnapshot(F.query(F.collection(db,'suporte',eu,'msgs'),F.orderBy('criado'),F.limit(100)),s=>desenhaBanido(s.docs.map(d=>d.data())),()=>{}));
+ parar.push(F.onSnapshot(F.doc(db,'banidos',eu),d=>{if(!d.exists())location.reload()},()=>{}))}
 // ligação de voz: o som vai direto de um celular ao outro e não é guardado
 let lig=null;
 const refLig=u=>F.doc(db,'chamadas',idPar(u));
@@ -271,7 +284,7 @@ function desenhar(fim){
  $('#topo').innerHTML=aba==='chat'?`<button data-a="ir" data-i="mensagens" aria-label="Voltar">←</button>${ehG(com)?avG(meus[gid(com)]):av(nomeDe(com),com)}<div class="cresce" ${ehG(com)?'':`data-a="verPerfil" data-i="${com}"`}><h1>${esc(ehG(com)?meus[gid(com)].nome:nomeDe(com))}</h1><small id="sub">${esc(ehG(com)?meus[gid(com)].membros.length+' participantes':textoPres())}</small></div>${ehG(com)?'':`<button data-a="ligar" aria-label="Ligar">${I.fone}</button>`}<button data-a="${ehG(com)?'info':'opcoes'}" aria-label="Opções">${ehG(com)?'ℹ️':I.mais}</button>`:`<h1>${{inicio:'JUNTTO',pessoas:'Amigos',mensagens:'Conversas',perfil:'Perfil',avisos:'Notificações'}[aba]}</h1>`;
  t.innerHTML=telas[aba]();if(aba==='suporte')$('#topo').innerHTML='<button data-a="ir" data-i="perfil" aria-label="Voltar">←</button><h1>Suporte</h1>';if(aba==='perfil'&&!(eu in capas))carregarCapa(eu);
  if(aba==='chat'){if(!$('#rodape'))$('#menu').innerHTML=barraChat();$('#resp').innerHTML=semResposta();$('#resp').hidden=!resposta}
- else if(aba==='suporte'){if(!$('#sup'))$('#menu').innerHTML='<div class="barra" style="width:100%"><input type="text" id="sup" maxlength="500" placeholder="Escreva aqui"><button class="bt" data-a="enviarSup" style="flex:none">➤</button></div>'}
+ else if(aba==='suporte'){if(!$('#sup'))$('#menu').innerHTML='<div class="barra" style="width:100%"><label class="bt claro" style="flex:none" aria-label="Mandar foto ou print">🖼️<input type="file" accept="image/*" data-f="sup" hidden></label><input type="text" id="sup" maxlength="500" placeholder="Escreva aqui"><button class="bt" data-a="enviarSup" style="flex:none">➤</button></div>'}
  else{const n=pedidos().length+avisos.length;$('#menu').innerHTML=[['inicio','🏠','Início'],['mensagens','💬','Conversas'],['pessoas','🤝','Amigos'],['avisos','🔔','Avisos'],['perfil','👤','Perfil']].map(([k,i,r])=>`<button class="${aba===k?'on':''}" data-a="ir" data-i="${k}"><span>${i}</span>${r}${k==='avisos'&&n?` <em class="bola">${n}</em>`:''}${k==='perfil'&&sup?.novoUser?' <em class="bola">1</em>':''}${k==='mensagens'&&naoLidas?` <em class="bola">${naoLidas}</em>`:''}</button>`).join('')}
  guardado.forEach(([id,v])=>{const i=id&&document.getElementById(id);if(i&&v)i.value=v});
  if(aba==='chat')botaoChat();
@@ -306,7 +319,8 @@ const acoes={
  mudo:()=>{const t=lig?.som?.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled;$('#lmudo').textContent=t.enabled?'🎙️ Desligar meu microfone':'🔇 Ligar meu microfone'},
  desligar:()=>encerrar(true),
  suporte:()=>{acoes.ir('suporte');supMsgs=[];pararChat=F.onSnapshot(F.query(F.collection(db,'suporte',eu,'msgs'),F.orderBy('criado'),F.limit(100)),s=>{supMsgs=s.docs.map(d=>d.data());if(sup?.novoUser){sup={...sup,novoUser:false};marcaSup({novoUser:false}).catch(()=>{})}desenhar()},falhou)},
- enviarSup:async()=>{const i=$('#sup'),t=i.value.trim();if(!t)return;i.value='';try{await marcaSup({nome:perfil.nome.slice(0,30),ult:t.slice(0,60),em:Date.now(),novoDono:true});await F.addDoc(F.collection(db,'suporte',eu,'msgs'),{de:eu,texto:t,criado:F.serverTimestamp()})}catch(x){i.value=t;throw x}},
+ enviarSup:async()=>{const i=$('#sup'),t=i.value.trim();if(!t)return;i.value='';try{await mandaSup(t)}catch(x){i.value=t;throw x}},
+ enviarBanido:async()=>{const i=$('#bsup'),t=i.value.trim();if(!t)return;i.value='';try{await mandaSup(t)}catch(x){i.value=t;throw x}},
  destravar,
  sairTrava:async()=>{try{localStorage.removeItem('trava_'+eu)}catch(e){}$('#trava').hidden=true;await acoes.sair()},
  trava:async()=>{if(chaveTrava()){try{await navigator.credentials.get({publicKey:{challenge:sorte(),allowCredentials:[{type:'public-key',id:deB64(chaveTrava())}],userVerification:'required'}});localStorage.removeItem('trava_'+eu);aviso('Bloqueio desligado.')}catch(e){aviso('Não foi desligado.')}return desenhar()}
@@ -378,8 +392,8 @@ const soltar=e=>{if(!pux)return;const{m,x}=pux;pux=null;const foi=m.style.transf
 document.addEventListener('pointerup',soltar);document.addEventListener('pointercancel',soltar);
 document.addEventListener('dragstart',e=>e.preventDefault());
 document.addEventListener('change',e=>{if(e.target.id==='quem'){quem=e.target.value;$('#marcar').hidden=quem!=='escolher'}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='sup')acoes.enviarSup().catch(falhou);if(e.key==='Enter'&&e.target.id==='rodape')acoes.enviar().catch(falhou)});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='bsup')acoes.enviarBanido().catch(falhou);if(e.key==='Enter'&&e.target.id==='sup')acoes.enviarSup().catch(falhou);if(e.key==='Enter'&&e.target.id==='rodape')acoes.enviar().catch(falhou)});
 function reduzir(f,max=900){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.7))};i.onerror=()=>no(new Error('foto inválida'));i.src=u})}
 document.addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;
- if(e.target.matches('[data-v]')){e.target.value='';try{aviso('Preparando o vídeo… espere.');const d=await prepararVideo(f);if($('#st').hidden)return;await postarStatus('','',d)}catch(x){falhou(x)}return}const onde=e.target.dataset.f,qual=e.target.dataset.g;e.target.value='';try{const d=await reduzir(f,onde==='perfil'||onde==='grupo'?240:onde==='capa'?720:900);if(onde==='perfil'){await F.updateDoc(F.doc(db,'users',eu),{foto:d});conta({perfil:d.length});aviso('Foto do perfil trocada.')}else if(onde==='capa'){await F.setDoc(F.doc(db,'capas',eu),{foto:d});conta({capa:d.length});capas[eu]=d;desenhar();aviso('Capa trocada.')}else if(onde==='grupo'){await F.updateDoc(F.doc(db,'grupos',qual),{foto:d});fecharSt();aviso('Foto do grupo trocada.')}else if(onde==='chat')await enviarMsg('',d);else if(onde==='status')await postarStatus('',d);else{foto=d;desenhar()}}catch(x){falhou(x)}});
+ if(e.target.matches('[data-v]')){e.target.value='';try{aviso('Preparando o vídeo… espere.');const d=await prepararVideo(f);if($('#st').hidden)return;await postarStatus('','',d)}catch(x){falhou(x)}return}const onde=e.target.dataset.f,qual=e.target.dataset.g;e.target.value='';try{const d=await reduzir(f,onde==='perfil'||onde==='grupo'?240:onde==='capa'?720:onde==='sup'?1200:900);if(onde==='sup'){await mandaSup('',d)}else if(onde==='perfil'){await F.updateDoc(F.doc(db,'users',eu),{foto:d});conta({perfil:d.length});aviso('Foto do perfil trocada.')}else if(onde==='capa'){await F.setDoc(F.doc(db,'capas',eu),{foto:d});conta({capa:d.length});capas[eu]=d;desenhar();aviso('Capa trocada.')}else if(onde==='grupo'){await F.updateDoc(F.doc(db,'grupos',qual),{foto:d});fecharSt();aviso('Foto do grupo trocada.')}else if(onde==='chat')await enviarMsg('',d);else if(onde==='status')await postarStatus('',d);else{foto=d;desenhar()}}catch(x){falhou(x)}});
 </script></body></html>

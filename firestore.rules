@@ -69,16 +69,18 @@ service cloud.firestore {
 
     // conversa de suporte: só a própria pessoa e o dono
     match /suporte/{uid} {
-      allow read: if dono() || (logado() && eu() == uid);
-      allow create, update: if dono() || (logado() && eu() == uid
+      // vale também para conta bloqueada, para poder se explicar
+      allow read: if dono() || (request.auth != null && eu() == uid);
+      allow create, update: if dono() || (request.auth != null && eu() == uid
         && request.resource.data.keys().hasOnly(['nome','ult','em','novoDono','novoUser'])
         && texto(request.resource.data.nome, 30)
         && texto(request.resource.data.ult, 60));
       match /msgs/{m} {
-        allow read: if dono() || (logado() && eu() == uid);
-        allow create: if (dono() || (logado() && eu() == uid))
+        allow read: if dono() || (request.auth != null && eu() == uid);
+        allow create: if (dono() || (request.auth != null && eu() == uid))
           && request.resource.data.de == eu()
-          && texto(request.resource.data.texto, 500);
+          && texto(request.resource.data.texto, 500)
+          && texto(request.resource.data.get('foto', ''), 300000);
       }
     }
 
