@@ -38,6 +38,7 @@ h2{font-size:16px;padding:12px 16px 4px}
 #idade{position:fixed;inset:0;z-index:99;background:#6b21b6;color:#fff;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:24px;text-align:center}#idade[hidden]{display:none}
 #trava{position:fixed;inset:0;z-index:100;background:#6b21b6;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:24px;text-align:center}#trava[hidden]{display:none}
 #lig{position:fixed;inset:0;z-index:90;background:#3b0d73;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:24px;text-align:center}#lig[hidden],#lig [hidden]{display:none}#lnome{font-size:28px;font-weight:900}
+.rod{display:flex;align-items:center;gap:8px;padding:6px 8px}.pilula{flex:1;min-width:0;display:flex;align-items:center;background:#fff;border:1px solid #e3dcf0;border-radius:26px;padding:0 4px;box-shadow:0 1px 3px #0001}.pilula input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#1f1438;padding:13px 4px;font:inherit}.ic{display:flex;align-items:center;justify-content:center;width:40px;height:44px;flex:none;border:0;background:none;color:#6f6785;cursor:pointer}.redondo{width:50px;height:50px;border-radius:50%;border:0;background:#6a1fb5;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}#rec{color:#1f1438}#emojis{display:flex;flex-wrap:wrap;padding:4px 8px}#emojis[hidden],.rod [hidden]{display:none}#emojis button{font-size:24px;border:0;background:none;padding:6px;width:12.5%}
 </style></head><body><div id="app">
 <div id="abre">
  <div class="logo">JUNTTO</div><p><b>Amizades que conectam Rondônia.</b></p>
@@ -53,7 +54,7 @@ h2{font-size:16px;padding:12px 16px 4px}
 <header id="topo"></header><main id="tela"></main><nav id="menu"></nav>
 <div id="idade" hidden><h2>Você tem 18 anos ou mais?</h2><p>O Juntto é só para maiores de idade.</p><button class="amar" data-a="souMaior">Sim, sou maior de 18</button><button class="amar" data-a="sair">Não, sair</button></div><div id="trava" hidden><div class="logo">JUNTTO</div><p>🔒 Bloqueado</p><button class="amar" data-a="destravar">Desbloquear</button><button data-a="sairTrava" style="color:#fff;text-decoration:underline">Entrar com e-mail e senha</button></div><div id="lig" hidden><div id="lnome"></div><p id="lsit"></p><audio id="voz" autoplay></audio><button class="amar" id="latender" data-a="atender">✅ Atender</button><button class="amar" id="lmudo" data-a="mudo">🎙️ Desligar meu microfone</button><button class="amar" data-a="desligar" style="background:#e11d48;color:#fff">📵 Desligar</button></div><div id="st" hidden></div><div id="aviso" hidden></div></div>
 <script type="module">
-const VERSAO='12';
+const VERSAO='13';
 async function atualizar(){try{const v=(await(await fetch('versao.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d+$/.test(v)||v===VERSAO||document.activeElement?.value)return;if(sessionStorage.getItem('v')===v)return;sessionStorage.setItem('v',v);location.replace(location.pathname+'?v='+v)}catch(e){}}
 atualizar();document.addEventListener('visibilitychange',()=>document.hidden||atualizar());setInterval(atualizar,3e5);
 const V='https://www.gstatic.com/firebasejs/10.12.2/';
@@ -234,10 +235,20 @@ function chamadaChegando(c){const u=c.de;
  if(c.estado!=='chamando'||Date.now()-t>60000||bloq[u])return;
  lig={u,oferta:c.oferta,chegando:true};telaLig(u,'📞 Ligação de voz',true);navigator.vibrate?.([800,600,800,600,800,600,800,600,800]);
  lig.prazo=setTimeout(()=>encerrar(false),45000)}
+const icone=d=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I={rosto:icone('<circle cx="12" cy="12" r="9"/><path d="M8 14.5c1 1.3 2.4 2 4 2s3-.7 4-2M9 9.5h.01M15 9.5h.01"/>'),
+ clipe:icone('<path d="M20 11.5 12 19.5a5 5 0 0 1-7-7l8.5-8.5a3.4 3.4 0 0 1 4.8 4.8L10 17.1a1.7 1.7 0 0 1-2.4-2.4l7.6-7.6"/>'),
+ camera:icone('<path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/>'),
+ mic:icone('<rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4"/>'),
+ enviar:icone('<path d="M4 4l17 8-17 8 3-8z" fill="currentColor"/><path d="M7 12h7"/>'),
+ lixo:icone('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'),
+ fone:icone('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A15 15 0 0 1 3 6a2 2 0 0 1 2-2"/>'),
+ mais:icone('<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="3.5"/>')};
+const barraChat=()=>`<div style="width:100%"><div id="resp" class="barra" style="padding:0 12px"></div><div id="emojis" hidden>${['😀','😂','😍','🥰','😎','😢','😡','👍','🙏','👏','❤️','🔥','🎉','🤝','😘','🤔'].map(e=>`<button data-a="emoji" data-i="${e}">${e}</button>`).join('')}</div><div class="rod"><button class="ic soGrav" data-a="cancelarAudio" aria-label="Cancelar áudio" hidden>${I.lixo}</button><span class="soGrav cresce" id="rec" hidden></span><div class="pilula semGrav"><button class="ic" data-a="abrirEmojis" aria-label="Emojis">${I.rosto}</button><input type="text" id="rodape" maxlength="500" placeholder="Mensagem"><label class="ic" aria-label="Galeria">${I.clipe}<input type="file" accept="image/*" data-f="chat" hidden></label><label class="ic" aria-label="Tirar foto">${I.camera}<input type="file" accept="image/*" capture="environment" data-f="chat" hidden></label></div><button class="redondo" id="acao" data-a="gravar" aria-label="Gravar áudio">${I.mic}</button></div></div>`;
 const semResposta=()=>resposta?`<div class="cit" style="width:100%">${esc(resposta)} <button data-a="semResposta" aria-label="Cancelar">✕</button></div>`:'';
 function tempoGrav(){const e=$('#rec');if(e)e.textContent='● Gravando 0:'+String(Math.min(59,Math.floor((Date.now()-gravIni)/1000))).padStart(2,'0')+' / 1:00'}
 setInterval(tempoGrav,500);
-function botaoChat(){const b=$('#acao');if(!b)return;const g=!!gravador,t=!!$('#rodape').value.trim();b.dataset.a=g?'parar':t?'enviar':'gravar';b.textContent=g?'Enviar':t?'➤':'🎤';
+function botaoChat(){const b=$('#acao');if(!b)return;const g=!!gravador,t=!!$('#rodape').value.trim();b.dataset.a=g?'parar':t?'enviar':'gravar';b.innerHTML=g||t?I.enviar:I.mic;b.setAttribute('aria-label',g||t?'Enviar':'Gravar áudio');
  document.querySelectorAll('.semGrav').forEach(x=>x.hidden=g);document.querySelectorAll('.soGrav').forEach(x=>x.hidden=!g);tempoGrav()}
 function desenhar(fim){
  if(!eu)return;
@@ -247,9 +258,9 @@ function desenhar(fim){
  if(aba==='chat'&&t.querySelector('audio:not([paused])')&&[...t.querySelectorAll('audio')].some(a=>!a.paused))return;
  const guardado=[...document.querySelectorAll('main input[type=text],#rodape,#sup')].map(i=>[i.id,i.value]);
  const naoLidas=Object.entries(ultimas).reduce((n,[u,c])=>n+(bloq[u]?0:c.novas||0),0)+gruposNovos();
- $('#topo').innerHTML=aba==='chat'?`<button data-a="ir" data-i="mensagens" aria-label="Voltar">←</button>${ehG(com)?avG(meus[gid(com)]):av(nomeDe(com),com)}<div class="cresce" ${ehG(com)?'':`data-a="verPerfil" data-i="${com}"`}><h1>${esc(ehG(com)?meus[gid(com)].nome:nomeDe(com))}</h1><small id="sub">${esc(ehG(com)?meus[gid(com)].membros.length+' participantes':textoPres())}</small></div>${ehG(com)?'':'<button data-a="ligar" aria-label="Ligar">📞</button>'}<button data-a="${ehG(com)?'info':'opcoes'}" aria-label="Opções">${ehG(com)?'ℹ️':'⋮'}</button>`:`<h1>${{inicio:'JUNTTO',pessoas:'Amigos',mensagens:'Conversas',perfil:'Perfil',avisos:'Notificações'}[aba]}</h1>`;
+ $('#topo').innerHTML=aba==='chat'?`<button data-a="ir" data-i="mensagens" aria-label="Voltar">←</button>${ehG(com)?avG(meus[gid(com)]):av(nomeDe(com),com)}<div class="cresce" ${ehG(com)?'':`data-a="verPerfil" data-i="${com}"`}><h1>${esc(ehG(com)?meus[gid(com)].nome:nomeDe(com))}</h1><small id="sub">${esc(ehG(com)?meus[gid(com)].membros.length+' participantes':textoPres())}</small></div>${ehG(com)?'':`<button data-a="ligar" aria-label="Ligar">${I.fone}</button>`}<button data-a="${ehG(com)?'info':'opcoes'}" aria-label="Opções">${ehG(com)?'ℹ️':I.mais}</button>`:`<h1>${{inicio:'JUNTTO',pessoas:'Amigos',mensagens:'Conversas',perfil:'Perfil',avisos:'Notificações'}[aba]}</h1>`;
  t.innerHTML=telas[aba]();if(aba==='suporte')$('#topo').innerHTML='<button data-a="ir" data-i="perfil" aria-label="Voltar">←</button><h1>Suporte</h1>';if(aba==='perfil'&&!(eu in capas))carregarCapa(eu);
- if(aba==='chat'){if(!$('#rodape'))$('#menu').innerHTML=`<div style="width:100%"><div id="resp" class="barra" style="padding:0 12px"></div><div class="barra"><button class="bt claro soGrav" data-a="cancelarAudio" aria-label="Cancelar áudio" hidden>🗑️</button><span class="soGrav cresce" id="rec" hidden></span><label class="bt claro semGrav" aria-label="Tirar foto">📷<input type="file" accept="image/*" capture="environment" data-f="chat" hidden></label><label class="bt claro semGrav" aria-label="Galeria">🖼️<input type="file" accept="image/*" data-f="chat" hidden></label><input type="text" class="semGrav" id="rodape" maxlength="500" placeholder="Mensagem"><button class="bt" id="acao" data-a="gravar" style="flex:none">🎤</button></div></div>`;$('#resp').innerHTML=semResposta();$('#resp').hidden=!resposta}
+ if(aba==='chat'){if(!$('#rodape'))$('#menu').innerHTML=barraChat();$('#resp').innerHTML=semResposta();$('#resp').hidden=!resposta}
  else if(aba==='suporte'){if(!$('#sup'))$('#menu').innerHTML='<div class="barra" style="width:100%"><input type="text" id="sup" maxlength="500" placeholder="Escreva aqui"><button class="bt" data-a="enviarSup" style="flex:none">➤</button></div>'}
  else{const n=pedidos().length+avisos.length;$('#menu').innerHTML=[['inicio','🏠','Início'],['mensagens','💬','Conversas'],['pessoas','🤝','Amigos'],['avisos','🔔','Avisos'],['perfil','👤','Perfil']].map(([k,i,r])=>`<button class="${aba===k?'on':''}" data-a="ir" data-i="${k}"><span>${i}</span>${r}${k==='avisos'&&n?` <em class="bola">${n}</em>`:''}${k==='perfil'&&sup?.novoUser?' <em class="bola">1</em>':''}${k==='mensagens'&&naoLidas?` <em class="bola">${naoLidas}</em>`:''}</button>`).join('')}
  guardado.forEach(([id,v])=>{const i=id&&document.getElementById(id);if(i&&v)i.value=v});
@@ -276,6 +287,8 @@ const maior=()=>{try{return localStorage.getItem('maior')==='1'}catch(e){return 
 const marcarMaior=()=>{try{localStorage.setItem('maior','1')}catch(e){}};
 const login=f=>{if(!$('#maior').checked)return aviso('Marque que você tem 18 anos ou mais.');marcarMaior();digitou=true;return f(auth,$('#email').value.trim(),$('#senha').value)};
 const acoes={
+ abrirEmojis:()=>{const e=$('#emojis');e.hidden=!e.hidden},
+ emoji:e=>{const i=$('#rodape'),p=i.selectionStart??i.value.length;i.value=(i.value.slice(0,p)+e+i.value.slice(i.selectionEnd??p)).slice(0,500);i.setSelectionRange(p+e.length,p+e.length);botaoChat()},
  ligar:()=>ligarPara(com),
  atender:async()=>{const l=lig;if(!l?.chegando)return;l.chegando=false;clearTimeout(l.prazo);navigator.vibrate?.(0);$('#latender').hidden=true;$('#lmudo').hidden=false;situacao('Conectando…');
   try{try{l.som=await microfone()}catch(e){return encerrar(true,'Libere o microfone para atender.')}
