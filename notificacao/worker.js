@@ -65,13 +65,15 @@ export class Cofre {
   }
 
   // aviso sem conteúdo: a mensagem não passa por aqui
-  async avisar(chave) {
+  async avisar(chave, ligacao) {
+    // marca por pouco tempo que o toque é de ligação, para o celular escrever o aviso certo
+    if (ligacao) await this.s.put('t:' + chave, Date.now() + 50000); else await this.s.delete('t:' + chave);
     const c = await this.chaves();
     const priv = await crypto.subtle.importKey('jwk', c.privada, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
     const url = await this.s.get(chave);
     const corpo = txt({ typ: 'JWT', alg: 'ES256' }) + '.' + txt({ aud: new URL(url).origin, exp: Math.floor(Date.now() / 1000) + 43200, sub: SITE });
     const assin = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, priv, new TextEncoder().encode(corpo));
-    const r = await fetch(url, { method: 'POST', headers: { authorization: `vapid t=${corpo}.${b64(assin)}, k=${c.publica}`, ttl: '86400', urgency: 'high' } });
+    const r = await fetch(url, { method: 'POST', headers: { authorization: `vapid t=${corpo}.${b64(assin)}, k=${c.publica}`, ttl: ligacao ? '45' : '86400', urgency: 'high' } });
     if (r.status === 404 || r.status === 410) await this.s.delete(chave);
     return r.ok;
   }
@@ -83,6 +85,14 @@ export class Cofre {
     if (req.method !== 'POST') return resp({ ok: 'carteiro do Juntto no ar' });
     let dados;
     try { dados = await req.json(); } catch (e) { return resp({ erro: 'pedido inválido' }, 400); }
+    // o celular que recebeu o toque pergunta se é ligação (só quem tem o endereço dele sabe perguntar)
+    if (rota === '/tipo') {
+      if (!endereco(dados.endpoint)) return resp({ erro: 'endereço inválido' }, 400);
+      const marca = b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(dados.endpoint)));
+      for (const k of (await this.s.list({ prefix: 'a:' })).keys())
+        if (k.endsWith(':' + marca)) return resp({ ligacao: (await this.s.get('t:' + k)) > Date.now() });
+      return resp({ ligacao: false });
+    }
     const eu = await quem(String(dados.token || ''));
     if (!eu) return resp({ erro: 'entre na conta' }, 401);
 
@@ -100,7 +110,7 @@ export class Cofre {
       let enviados = 0;
       for (const u of (await destinos(eu, dados)).slice(0, 50))
         for (const k of [...(await this.s.list({ prefix: `a:${u}:` })).keys()])
-          if (await this.avisar(k)) enviados++;
+          if (await this.avisar(k, dados.ligacao === true)) enviados++;
       return resp({ enviados });
     }
     return resp({ erro: 'não existe' }, 404);
