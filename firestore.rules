@@ -66,6 +66,44 @@ service cloud.firestore {
       }
     }
 
+    match /grupos/{g} {
+      allow read: if logado() && eu() in resource.data.membros;
+      allow create: if logado()
+        && request.resource.data.keys().hasOnly(['nome','dono','membros','foto','criado'])
+        && request.resource.data.dono == eu()
+        && eu() in request.resource.data.membros
+        && request.resource.data.membros.size() <= 50
+        && texto(request.resource.data.nome, 30)
+        && texto(request.resource.data.foto, 90000);
+      allow update: if logado() && eu() in resource.data.membros && (
+        (resource.data.dono == eu()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome','foto','membros','ultima'])
+          && eu() in request.resource.data.membros
+          && request.resource.data.membros.size() <= 50
+          && texto(request.resource.data.nome, 30)
+          && texto(request.resource.data.foto, 90000))
+        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ultima'])
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['membros'])
+          && !(eu() in request.resource.data.membros)
+          && resource.data.membros.hasAll(request.resource.data.membros)
+          && request.resource.data.membros.size() == resource.data.membros.size() - 1));
+      allow delete: if dono() || (logado() && resource.data.dono == eu());
+
+      match /msgs/{m} {
+        function grupo() { return get(/databases/$(database)/documents/grupos/$(g)).data; }
+        allow read: if logado() && eu() in grupo().membros;
+        allow create: if logado() && eu() in grupo().membros
+          && request.resource.data.de == eu()
+          && texto(request.resource.data.texto, 500)
+          && texto(request.resource.data.foto, 900000)
+          && texto(request.resource.data.audio, 400000)
+          && texto(request.resource.data.r, 100);
+        allow delete: if logado() && eu() in grupo().membros
+          && (resource.data.de == eu() || grupo().dono == eu()
+              || resource.data.criado < request.time - duration.value(30, 'd'));
+      }
+    }
+
     match /conversas/{id}/msgs/{m} {
       function participa() { return logado() && eu() in id.split('_'); }
       function amigos() {

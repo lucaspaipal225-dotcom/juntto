@@ -32,7 +32,7 @@ h2{font-size:16px;padding:12px 16px 4px}
 #st textarea,#st select{width:100%;border:0;border-radius:12px;padding:12px;font:inherit}
 .msg{touch-action:pan-y}.msg small{display:block;text-align:right;color:var(--m);font-size:11px}.cit{border-left:4px solid var(--r);background:#6a1fb514;border-radius:8px;padding:4px 8px;margin-bottom:4px;font-size:13px}.msg audio{width:220px;max-width:100%}.lida{color:#0b8ff0}
 #aviso{position:absolute;left:16px;right:16px;bottom:90px;background:var(--e);color:#fff;border-radius:12px;padding:12px;text-align:center;z-index:8}
-</style></head><body><div id="app">
+.conv{width:100%;text-align:left}.conv .cresce{min-width:0}.l1,.l2{display:flex;gap:8px;align-items:center;justify-content:space-between}.conv b,.conv small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}.conv time{font-size:12px;color:var(--m);flex:none}.nova time{color:var(--r);font-weight:700}.dia{align-self:center;margin:6px auto;background:#0000000d;border-radius:8px;padding:3px 10px;font-size:12px;width:fit-content}header .av{width:36px;height:36px;flex:none}</style></head><body><div id="app">
 <div id="abre">
  <div class="logo">JUNTTO</div><p><b>Amizades que conectam.</b></p>
  <input class="campo" id="nome" placeholder="Seu nome (só para criar conta)" maxlength="30">
@@ -46,7 +46,7 @@ h2{font-size:16px;padding:12px 16px 4px}
 <header id="topo"></header><main id="tela"></main><nav id="menu"></nav>
 <div id="st" hidden></div><div id="aviso" hidden></div></div>
 <script type="module">
-const VERSAO='4';
+const VERSAO='5';
 async function atualizar(){try{const v=(await(await fetch('versao.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d+$/.test(v)||v===VERSAO||document.activeElement?.value)return;if(sessionStorage.getItem('v')===v)return;sessionStorage.setItem('v',v);location.replace(location.pathname+'?v='+v)}catch(e){}}
 atualizar();document.addEventListener('visibilitychange',()=>document.hidden||atualizar());setInterval(atualizar,3e5);
 const V='https://www.gstatic.com/firebasejs/10.12.2/';
@@ -57,9 +57,8 @@ const app=initializeApp({apiKey:"AIzaSyDFnorzAjsO8RUD42g4X5RWfWLEmFgYH2Y",authDo
 const auth=A.getAuth(app),db=F.getFirestore(app);
 const $=s=>document.querySelector(s),esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const av=(n,u)=>{const f=pessoas[u]?.foto;return f?.startsWith('data:image/')?`<img class="av" src="${esc(f)}" alt="">`:`<span class="av">${esc((n||'?')[0].toUpperCase())}</span>`};
-const GRUPOS=[['futebol','⚽','Futebol'],['amizade','❤️','Amor e Amizade'],['campo','🐮','Animais do Campo'],['humor','😄','Humor & Risadas'],['receitas','🍝','Receitas Caseiras'],['musica','🎧','Música Boa']];
 const DIA=864e5,ms=x=>x?.criado?x.criado.toDate().getTime():Date.now();
-let grupo='',busca='',avisos=[],status=[],ultimas={},pararUlt={},resposta='',gravador=null,quem='amigos',vendo=null,passo=0;
+let meus={},busca='',avisos=[],status=[],ultimas={},pararUlt={},resposta='',gravador=null,quem='amigos',vendo=null,passo=0;
 let eu=null,perfil={nome:'',bio:''},pessoas={},amizades=[],posts=[],coms={},msgs=[],bloq={},aba='inicio',com='',foto='',parar=[],pararChat=null;
 let tAv;const aviso=t=>{const a=$('#aviso');a.textContent=t;a.hidden=false;clearTimeout(tAv);tAv=setTimeout(()=>a.hidden=true,3500)};
 const ERROS={'auth/email-already-in-use':'Esse e-mail já tem conta. Toque em Entrar.','auth/invalid-credential':'E-mail ou senha errados.','auth/invalid-email':'E-mail inválido.','auth/weak-password':'A senha precisa de 6 ou mais caracteres.','auth/missing-password':'Digite a senha.','auth/network-request-failed':'Sem internet.','permission-denied':'Sem permissão. Confira as regras do banco.'};
@@ -74,7 +73,7 @@ function limparUltimas(){Object.values(pararUlt).forEach(f=>f());pararUlt={};ult
 function ouvirUltimas(){amigos().forEach(u=>{if(pararUlt[u])return;pararUlt[u]=F.onSnapshot(F.query(F.collection(db,'conversas',idPar(u),'msgs'),F.orderBy('criado','desc'),F.limit(30)),s=>{const l=s.docs.map(d=>d.data());ultimas[u]={m:l[0],novas:l.filter(m=>m.de!==eu&&m.lida!==true).length};if(!bloq[u]&&!(aba==='chat'&&com===u&&!document.hidden))s.docs.forEach(d=>{const m=d.data();if(m.de!==eu&&m.lida===false)F.updateDoc(F.doc(db,'conversas',idPar(u),'msgs',d.id),{lida:'entregue'}).catch(()=>{})});desenhar()},()=>{delete pararUlt[u]})})}
 const avisar=(para,tipo)=>para===eu?0:F.addDoc(F.collection(db,'users',para,'avisos'),{de:eu,tipo,criado:F.serverTimestamp()}).catch(()=>{});
 A.onAuthStateChanged(auth,async u=>{
- fecharSt();limparUltimas();avisos=[];status=[];grupo='';busca='';resposta='';
+ fecharSt();limparUltimas();avisos=[];status=[];meus={};busca='';resposta='';
  parar.forEach(f=>f());parar=[];pararChat?.();pararChat=null;
  if(!u){eu=null;aba='inicio';amizades=[];posts=[];pessoas={};coms={};msgs=[];bloq={};$('#tela').innerHTML='';$('#abre').hidden=false;return}
  eu=u.uid;
@@ -90,6 +89,7 @@ A.onAuthStateChanged(auth,async u=>{
  ouvir(F.query(F.collection(db,'users',eu,'avisos'),F.orderBy('criado','desc'),F.limit(40)),s=>{avisos=s.docs.map(d=>({id:d.id,...d.data()}))});
  ouvir(F.query(F.collection(db,'status'),F.where('para','array-contains',eu)),s=>{status=s.docs.map(d=>({id:d.id,...d.data()}));status.filter(x=>x.autor===eu&&Date.now()-ms(x)>DIA).forEach(x=>F.deleteDoc(F.doc(db,'status',x.id)).catch(()=>{}))});
  ouvir(F.query(F.collection(db,'posts'),F.orderBy('criado','desc'),F.limit(50)),s=>{posts=s.docs.map(d=>({id:d.id,...d.data()}))});
+ ouvir(F.query(F.collection(db,'grupos'),F.where('membros','array-contains',eu)),s=>{meus={};s.docs.forEach(d=>meus[d.id]={id:d.id,...d.data()})});
  ouvir(F.collection(db,'users',eu,'bloqueados'),s=>{bloq={};s.forEach(d=>bloq[d.id]=d.data().nome)});
 });
 
@@ -111,38 +111,54 @@ function mostrarSt(){const x=vale(vendo)[passo];if(!x)return fecharSt();const q=
 async function postarStatus(texto,img){const marc=[...document.querySelectorAll('[data-quem]:checked')].map(i=>i.dataset.quem);
  const lista=quem==='todos'?Object.keys(pessoas):quem==='amigos'?amigos():marc;if(quem==='escolher'&&!marc.length)return aviso('Marque pelo menos uma pessoa.');
  await F.addDoc(F.collection(db,'status'),{autor:eu,texto,foto:img,para:[...new Set([eu,...lista.filter(u=>!bloq[u])])],criado:F.serverTimestamp()});fecharSt();aviso('Status publicado. Some em 24 horas.')}
+const ehG=u=>u.startsWith('g:'),gid=u=>u.slice(2);
+const caminho=u=>ehG(u)?['grupos',gid(u),'msgs']:['conversas',idPar(u),'msgs'];
+const lido=id=>{try{return +localStorage.getItem('g_'+eu+id)||0}catch(e){return 0}};
+const marcarLido=id=>{try{localStorage.setItem('g_'+eu+id,Math.max(Date.now(),meus[id]?.ultima?.em||0))}catch(e){}};
+const novoNoGrupo=g=>g.ultima&&g.ultima.de!==eu&&!bloq[g.ultima.de]&&g.ultima.em>lido(g.id);
+const gruposNovos=()=>Object.values(meus).filter(novoNoGrupo).length;
+const avG=g=>g.foto?.startsWith('data:image/')?`<img class="av" src="${esc(g.foto)}" alt="">`:'<span class="av">👥</span>';
+const listaAmigos=l=>l.map(u=>`<label style="display:block;padding:8px"><input type="checkbox" data-membro="${u}"> ${esc(nomeDe(u))}</label>`).join('');
+const marcados=()=>[...document.querySelectorAll('[data-membro]:checked')].map(i=>i.dataset.membro);
+const quando=t=>{if(!t)return'';const d=new Date(t),h=new Date(),o=new Date(Date.now()-DIA);return d.toDateString()===h.toDateString()?d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):d.toDateString()===o.toDateString()?'Ontem':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})};
+const dia=t=>{const q=quando(t);return q.includes(':')?'Hoje':q};
+function conversas(){const l=amigos().filter(u=>!bloq[u]).map(u=>{const c=ultimas[u]||{},m=c.m,t=m?ms(m):0;return{id:u,av:av(nomeDe(u),u),nome:nomeDe(u),t,txt:m?resumo(m):'Toque para conversar',tique:m&&m.de===eu?`<span class="${m.lida===true?'lida':''}">${m.lida?'✓✓':'✓'}</span> `:'',novas:c.novas||0}}).concat(Object.values(meus).map(g=>{const x=g.ultima;return{id:'g:'+g.id,av:avG(g),nome:g.nome,t:x?.em||ms(g),txt:x?(x.de===eu?'Você':nomeDe(x.de))+': '+x.t:'Grupo criado',tique:'',novas:novoNoGrupo(g)?'•':0}})).sort((a,b)=>b.t-a.t);
+ return l.map(c=>`<button class="linha conv${c.novas?' nova':''}" data-a="chat" data-i="${c.id}">${c.av}<span class="cresce"><span class="l1"><b>${esc(c.nome)}</b><time>${quando(c.t)}</time></span><span class="l2"><small>${c.tique}${esc(c.txt)}</small>${c.novas?`<em class="bola">${c.novas}</em>`:''}</span></span></button>`).join('')}
+function infoGrupo(id){const g=meus[id];if(!g)return fecharSt();const sou=g.dono===eu,fora=amigos().filter(u=>!g.membros.includes(u)&&!bloq[u]),q=$('#st');q.hidden=false;
+ q.innerHTML=`<div class="linha">${avG(g)}<b class="cresce">${esc(g.nome)}</b><button data-a="fecharStatus" aria-label="Fechar">✕</button></div>${sou?`<label class="bt claro">📷 Tirar foto do grupo<input type="file" accept="image/*" capture="environment" data-f="grupo" data-g="${id}" hidden></label><label class="bt claro">🖼️ Foto da galeria<input type="file" accept="image/*" data-f="grupo" data-g="${id}" hidden></label>`:''}<b>Participantes (${g.membros.length})</b>${g.membros.map(u=>`<div class="linha"><span class="cresce">${esc(u===eu?'Você':nomeDe(u))}${u===g.dono?' (criador)':''}</span>${sou&&u!==eu?`<button class="bt claro" data-a="tirar" data-i="${u}">Remover</button>`:''}</div>`).join('')}${sou&&fora.length?`<b>Adicionar amigos</b>${listaAmigos(fora)}<button class="bt" data-a="adicionar">Adicionar marcados</button>`:''}<button class="bt claro" data-a="${sou?'apagarGrupo':'sairGrupo'}">${sou?'Apagar grupo':'Sair do grupo'}</button>`}
 const resumo=m=>m.audio?'🎤 Áudio':m.foto?'📷 Foto':m.texto;
 function achados(){const q=busca.toLowerCase(),ids=Object.keys(pessoas).filter(u=>u!==eu&&!bloq[u]&&nomeDe(u).toLowerCase().includes(q)),ped=pedidos().map(outro).filter(u=>ids.includes(u)),am=amigos().filter(u=>ids.includes(u));
  return (ped.length?'<h2>Pedidos de amizade</h2>'+ped.map(linhaPessoa).join(''):'')+`<h2>Meus amigos (${am.length})</h2>`+am.map(linhaPessoa).join('')+'<h2>Outras pessoas</h2>'+ids.filter(u=>!ped.includes(u)&&!am.includes(u)).map(linhaPessoa).join('')}
 const telas={
  inicio:()=>faixa()+escrever()+listaPosts(p=>!p.grupo),
- grupos:()=>grupo?escrever()+listaPosts(p=>p.grupo===grupo):GRUPOS.map(([k,e,n])=>{const tem=(perfil.grupos||[]).includes(k),qt=Object.values(pessoas).filter(x=>x.grupos?.includes(k)).length;return `<div class="linha"><span class="av">${e}</span><div class="cresce"><b>${n}</b><small>${qt} membro(s)</small></div>${tem?`<button class="bt" data-a="abrirGrupo" data-i="${k}">Abrir</button>`:''}<button class="bt claro" data-a="grupo" data-i="${k}">${tem?'Sair':'Entrar'}</button></div>`}).join(''),
+ grupos:()=>'<div class="barra"><button class="bt cresce" data-a="novoGrupo">+ Criar grupo</button></div>'+(Object.keys(meus).length?(()=>{const d=document.createElement('div');d.innerHTML=conversas();d.querySelectorAll('.conv:not([data-i^="g:"])').forEach(e=>e.remove());return d.innerHTML})():'<p class="linha">Você ainda não tem grupos.</p>'),
  avisos:()=>(pedidos().length?'<h2>Pedidos de amizade</h2>'+pedidos().map(outro).map(linhaPessoa).join(''):'')+(avisos.filter(x=>!bloq[x.de]).map(x=>`<div class="linha">${av(nomeDe(x.de),x.de)}<div class="cresce"><b>${esc(nomeDe(x.de))}</b><small>${({curtiu:'curtiu sua postagem',comentou:'comentou sua postagem',aceitou:'aceitou seu pedido de amizade'})[x.tipo]||''}</small></div></div>`).join('')||'<p class="linha">Nenhuma notificação.</p>')+(avisos.length?'<div class="barra"><button class="bt claro cresce" data-a="limparAvisos">Limpar</button></div>':''),
  pessoas:()=>`<div class="barra"><input type="text" id="busca" placeholder="Procurar pessoas pelo nome" value="${esc(busca)}"></div><div id="achados">${achados()}</div>`,
- mensagens:()=>amigos().map(u=>{const c=ultimas[u]||{},m=c.m;return `<button class="linha" style="width:100%" data-a="chat" data-i="${u}">${av(nomeDe(u),u)}<span class="cresce"><b>${esc(nomeDe(u))}</b><small>${esc(m?resumo(m):'Toque para conversar')}</small></span>${c.novas?`<em class="bola">${c.novas}</em>`:''}</button>`}).join('')||'<p class="linha">Adicione um amigo para conversar.</p>',
- chat:()=>`<div class="chat">${msgs.filter(m=>!(m.audio&&Date.now()-ms(m)>30*DIA)).map(m=>`<div class="msg ${m.de===eu?'eu':''}" data-id="${m.id}">${m.r?`<div class="cit">${esc(m.r)}</div>`:''}${m.audio?.startsWith('data:audio/')?`<audio controls src="${esc(m.audio)}"></audio>`:m.foto?.startsWith('data:image/')?`<img src="${esc(m.foto)}" alt="Foto">`:esc(m.texto)}<small>${new Date(ms(m)).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} <button data-a="responder" data-i="${m.id}" aria-label="Responder">↩️</button>${m.de===eu?`<button data-a="apagarMsg" data-i="${m.id}" aria-label="Apagar">🗑️</button><span class="${m.lida===true?'lida':''}">${m.lida?'✓✓':'✓'}</span>`:''}</small></div>`).join('')}</div>`,
+ mensagens:()=>'<div class="barra"><button class="bt claro cresce" data-a="novoGrupo">👥 Novo grupo</button></div>'+(conversas()||'<p class="linha">Adicione um amigo para conversar.</p>'),
+ chat:()=>`<div class="chat">${msgs.filter(m=>!bloq[m.de]&&!(m.audio&&Date.now()-ms(m)>30*DIA)).map((m,i,l)=>`${i&&dia(ms(l[i-1]))===dia(ms(m))?'':`<div class="dia">${dia(ms(m))}</div>`}<div class="msg ${m.de===eu?'eu':''}" data-id="${m.id}">${ehG(com)&&m.de!==eu?`<b style="display:block;font-size:12px">${esc(nomeDe(m.de))}</b>`:''}${m.r?`<div class="cit">${esc(m.r)}</div>`:''}${m.audio?.startsWith('data:audio/')?`<audio controls src="${esc(m.audio)}"></audio>`:m.foto?.startsWith('data:image/')?`<img src="${esc(m.foto)}" alt="Foto">`:esc(m.texto)}<small>${new Date(ms(m)).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} <button data-a="responder" data-i="${m.id}" aria-label="Responder">↩️</button>${m.de===eu?`<button data-a="apagarMsg" data-i="${m.id}" aria-label="Apagar">🗑️</button><span class="${m.lida===true?'lida':''}">${!ehG(com)&&m.lida?'✓✓':'✓'}</span>`:''}</small></div>`).join('')}</div>`,
  perfil:()=>`<div class="linha">${av(perfil.nome,eu)}<div class="cresce"><b>${esc(perfil.nome)}</b><small>${esc(auth.currentUser?.email)}</small></div></div><div class="barra"><label class="bt claro cresce">📷 Tirar foto<input type="file" accept="image/*" capture="environment" data-f="perfil" hidden></label><label class="bt claro cresce">🖼️ Galeria<input type="file" accept="image/*" data-f="perfil" hidden></label></div><div class="barra"><input type="text" id="pnome" maxlength="30" value="${esc(perfil.nome)}" placeholder="Nome"></div><div class="barra"><input type="text" id="pbio" maxlength="160" value="${esc(perfil.bio)}" placeholder="Sobre você"></div><div class="barra"><button class="bt cresce" data-a="salvar">Salvar</button><button class="bt claro cresce" data-a="sair">Sair</button></div><h2>Bloqueados</h2>`+Object.entries(bloq).map(([u,n])=>`<div class="linha"><div class="cresce">${esc(n)}</div><button class="bt claro" data-a="desbloquear" data-i="${u}">Desbloquear</button></div>`).join('')+'<h2>Minhas postagens</h2>'+listaPosts(p=>p.autor===eu)
 };
 const semResposta=()=>resposta?`<div class="cit" style="width:100%">${esc(resposta)} <button data-a="semResposta" aria-label="Cancelar">✕</button></div>`:'';
 function botaoChat(){const b=$('#acao');if(!b)return;const g=!!gravador,t=!!$('#rodape').value.trim();b.dataset.a=g?'parar':t?'enviar':'gravar';b.textContent=g?'⏹ Enviar':t?'➤':'🎤'}
 function desenhar(fim){
  if(!eu)return;
- if(aba==='chat'&&!amigos().includes(com)){aba='mensagens';pararChat?.();pararChat=null}
+ if(aba==='chat'&&!(ehG(com)?meus[gid(com)]:amigos().includes(com))){aba=ehG(com)?'grupos':'mensagens';pararChat?.();pararChat=null;com='';$('#menu').innerHTML=''}
+ if(aba==='chat'&&ehG(com)&&!document.hidden)marcarLido(gid(com));
  const t=$('#tela'),y=t.scrollTop,foco=document.activeElement?.id;
  if(aba==='chat'&&t.querySelector('audio:not([paused])')&&[...t.querySelectorAll('audio')].some(a=>!a.paused))return;
  const guardado=[...document.querySelectorAll('main input[type=text],#rodape')].map(i=>[i.id,i.value]);
- const naoLidas=Object.entries(ultimas).reduce((n,[u,c])=>n+(bloq[u]?0:c.novas||0),0);
- $('#topo').innerHTML=aba==='chat'?`<button data-a="ir" data-i="mensagens" aria-label="Voltar">←</button><h1>${esc(nomeDe(com))}</h1>`:`${grupo?'<button data-a="ir" data-i="grupos" aria-label="Voltar">←</button>':''}<h1>${grupo?GRUPOS.find(g=>g[0]===grupo)[2]:{inicio:'JUNTTO',pessoas:'Amigos',mensagens:'Mensagens',perfil:'Perfil',grupos:'Comunidades',avisos:'Notificações'}[aba]}</h1><button data-a="ir" data-i="mensagens" aria-label="Mensagens">💬${naoLidas?`<em class="bola">${naoLidas}</em>`:''}</button>`;
+ const naoLidas=Object.entries(ultimas).reduce((n,[u,c])=>n+(bloq[u]?0:c.novas||0),0)+gruposNovos();
+ $('#topo').innerHTML=aba==='chat'?(ehG(com)?`<button data-a="ir" data-i="grupos" aria-label="Voltar">←</button>${avG(meus[gid(com)])}<h1>${esc(meus[gid(com)].nome)}</h1><button data-a="info" aria-label="Dados do grupo">ℹ️</button>`:`<button data-a="ir" data-i="mensagens" aria-label="Voltar">←</button>${av(nomeDe(com),com)}<h1>${esc(nomeDe(com))}</h1>`):`<h1>${{inicio:'JUNTTO',pessoas:'Amigos',mensagens:'Mensagens',perfil:'Perfil',grupos:'Grupos',avisos:'Notificações'}[aba]}</h1><button data-a="ir" data-i="mensagens" aria-label="Mensagens">💬${naoLidas?`<em class="bola">${naoLidas}</em>`:''}</button>`;
  t.innerHTML=telas[aba]();
  if(aba==='chat'){if(!$('#rodape'))$('#menu').innerHTML=`<div style="width:100%"><div id="resp" class="barra" style="padding:0 12px"></div><div class="barra"><label class="bt claro" aria-label="Tirar foto">📷<input type="file" accept="image/*" capture="environment" data-f="chat" hidden></label><label class="bt claro" aria-label="Galeria">🖼️<input type="file" accept="image/*" data-f="chat" hidden></label><input type="text" id="rodape" maxlength="500" placeholder="Mensagem"><button class="bt" id="acao" data-a="gravar" style="flex:none">🎤</button></div></div>`;$('#resp').innerHTML=semResposta();$('#resp').hidden=!resposta}
- else{const n=pedidos().length+avisos.length;$('#menu').innerHTML=[['inicio','🏠','Início'],['pessoas','🤝','Amigos'],['grupos','👥','Grupos'],['avisos','🔔','Avisos'],['perfil','👤','Perfil']].map(([k,i,r])=>`<button class="${aba===k?'on':''}" data-a="ir" data-i="${k}"><span>${i}</span>${r}${k==='avisos'&&n?` <em class="bola">${n}</em>`:''}</button>`).join('')}
+ else{const n=pedidos().length+avisos.length;$('#menu').innerHTML=[['inicio','🏠','Início'],['pessoas','🤝','Amigos'],['grupos','👥','Grupos'],['avisos','🔔','Avisos'],['perfil','👤','Perfil']].map(([k,i,r])=>`<button class="${aba===k?'on':''}" data-a="ir" data-i="${k}"><span>${i}</span>${r}${k==='avisos'&&n?` <em class="bola">${n}</em>`:''}${k==='grupos'&&gruposNovos()?` <em class="bola">${gruposNovos()}</em>`:''}</button>`).join('')}
  guardado.forEach(([id,v])=>{const i=id&&document.getElementById(id);if(i&&v)i.value=v});
  if(aba==='chat')botaoChat();
  if(foco)document.getElementById(foco)?.focus();
  t.scrollTop=fim==='fim'||aba==='chat'?t.scrollHeight:fim==='topo'?0:y;
 }
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&eu&&aba==='chat')msgs.forEach(m=>{if(m.de!==eu&&m.lida!==true)F.updateDoc(F.doc(db,'conversas',idPar(com),'msgs',m.id),{lida:true}).catch(()=>{})})});
-async function enviarMsg(texto,img,audio='',para=com){const r=resposta;resposta='';await F.addDoc(F.collection(db,'conversas',idPar(para),'msgs'),{de:eu,texto,foto:img,audio,r,lida:false,criado:F.serverTimestamp()});if(aba==='chat')desenhar('fim')}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&eu&&aba==='chat'&&!ehG(com))msgs.forEach(m=>{if(m.de!==eu&&m.lida!==true)F.updateDoc(F.doc(db,'conversas',idPar(com),'msgs',m.id),{lida:true}).catch(()=>{})})});
+async function enviarMsg(texto,img,audio='',para=com){const r=resposta;resposta='';const m={de:eu,texto,foto:img,audio,r,criado:F.serverTimestamp()};if(!ehG(para))m.lida=false;await F.addDoc(F.collection(db,...caminho(para)),m);if(ehG(para))await F.updateDoc(F.doc(db,'grupos',gid(para)),{ultima:{de:eu,t:String(resumo(m)).slice(0,60),em:Date.now()}});if(aba==='chat')desenhar('fim')}
 let convite=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();convite=e;$('#instalar').hidden=false});
 addEventListener('appinstalled',()=>{convite=null;$('#instalar').hidden=true});
@@ -153,8 +169,8 @@ const acoes={
  criar:()=>{if(!$('#nome').value.trim())return aviso('Digite seu nome.');return login(A.createUserWithEmailAndPassword)},
  esqueci:async()=>{const e=$('#email').value.trim();if(!e)return aviso('Digite seu e-mail primeiro.');await A.sendPasswordResetEmail(auth,e);aviso('Se o e-mail tiver conta, chega um link. Veja também o spam.')},
  sair:()=>A.signOut(auth),
- ir:i=>{gravador?.cancelar();grupo='';resposta='';aba=i;if(i!=='pessoas')busca='';com='';foto='';pararChat?.();pararChat=null;$('#menu').innerHTML='';$('#tela').innerHTML='';desenhar('topo')},
- publicar:async()=>{const t=$('#novo').value.trim(),f=foto;if(!t&&!f)return aviso('Escreva algo ou escolha uma foto.');foto='';$('#novo').value='';await F.addDoc(F.collection(db,'posts'),{autor:eu,nome:perfil.nome,texto:t,foto:f,grupo,curtidas:[],criado:F.serverTimestamp()})},
+ ir:i=>{gravador?.cancelar();resposta='';aba=i;if(i!=='pessoas')busca='';com='';foto='';pararChat?.();pararChat=null;$('#menu').innerHTML='';$('#tela').innerHTML='';desenhar('topo')},
+ publicar:async()=>{const t=$('#novo').value.trim(),f=foto;if(!t&&!f)return aviso('Escreva algo ou escolha uma foto.');foto='';$('#novo').value='';await F.addDoc(F.collection(db,'posts'),{autor:eu,nome:perfil.nome,texto:t,foto:f,grupo:'',curtidas:[],criado:F.serverTimestamp()})},
  apagarPost:async i=>{if(confirm('Apagar essa postagem?'))await F.deleteDoc(F.doc(db,'posts',i))},
  curtir:async i=>{const p=posts.find(x=>x.id===i);await F.updateDoc(F.doc(db,'posts',i),{curtidas:p.curtidas.includes(eu)?F.arrayRemove(eu):F.arrayUnion(eu)});if(!p.curtidas.includes(eu))avisar(p.autor,'curtiu')},
  comentarios:async i=>{if(com===i){com='';return desenhar()}com=i;await carregarComs(i);desenhar()},
@@ -166,11 +182,11 @@ const acoes={
  bloquear:async u=>{if(!confirm('Bloquear '+nomeDe(u)+'?'))return;await F.setDoc(F.doc(db,'users',eu,'bloqueados',u),{nome:nomeDe(u)});if(amizades.some(a=>outro(a)===u))await acoes.desfazer(u);for(const x of status.filter(x=>x.autor===eu))await F.updateDoc(F.doc(db,'status',x.id),{para:F.arrayRemove(u)})},
  desbloquear:u=>F.deleteDoc(F.doc(db,'users',eu,'bloqueados',u)),
  salvar:async()=>{const nome=$('#pnome').value.trim(),bio=$('#pbio').value.trim();if(!nome)return aviso('Digite seu nome.');await F.updateDoc(F.doc(db,'users',eu),{nome,bio});aviso('Perfil salvo.')},
- chat:u=>{pararChat?.();com=u;msgs=[];resposta='';aba='chat';$('#menu').innerHTML='';pararChat=F.onSnapshot(F.query(F.collection(db,'conversas',idPar(u),'msgs'),F.orderBy('criado','desc'),F.limit(60)),s=>{msgs=s.docs.map(d=>({id:d.id,...d.data()})).reverse();for(const m of msgs){const r=F.doc(db,'conversas',idPar(u),'msgs',m.id);if(m.audio&&Date.now()-ms(m)>30*DIA)F.deleteDoc(r).catch(()=>{});else if(m.de!==eu&&m.lida!==true&&!document.hidden)F.updateDoc(r,{lida:true}).catch(()=>{})}desenhar('fim')},falhou);desenhar('fim')},
+ chat:u=>{pararChat?.();com=u;msgs=[];resposta='';aba='chat';$('#menu').innerHTML='';pararChat=F.onSnapshot(F.query(F.collection(db,...caminho(u)),F.orderBy('criado','desc'),F.limit(60)),s=>{msgs=s.docs.map(d=>({id:d.id,...d.data()})).reverse();for(const m of msgs){const r=F.doc(db,...caminho(u),m.id);if(m.audio&&Date.now()-ms(m)>30*DIA)F.deleteDoc(r).catch(()=>{});else if(!ehG(u)&&m.de!==eu&&m.lida!==true&&!document.hidden)F.updateDoc(r,{lida:true}).catch(()=>{})}desenhar('fim')},e=>{if(!ehG(u))falhou(e)});desenhar('fim')},
  enviar:async()=>{const i=$('#rodape'),t=i.value.trim();if(!t)return;i.value='';botaoChat();await enviarMsg(t,'')},
  responder:i=>{const m=msgs.find(x=>x.id===i);if(!m)return;resposta=String(resumo(m)).slice(0,100);desenhar('fim');$('#rodape').focus()},
  semResposta:()=>{resposta='';desenhar('fim')},
- apagarMsg:async i=>{if(confirm('Apagar essa mensagem?'))await F.deleteDoc(F.doc(db,'conversas',idPar(com),'msgs',i))},
+ apagarMsg:async i=>{if(confirm('Apagar essa mensagem?'))await F.deleteDoc(F.doc(db,...caminho(com),i))},
  gravar:async()=>{if(gravador)return;let som;try{som=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return aviso('Libere o microfone para gravar.')}
   const r=new MediaRecorder(som,{audioBitsPerSecond:16000}),partes=[],para=com;let vale=true;
   r.ondataavailable=e=>partes.push(e.data);
@@ -178,8 +194,13 @@ const acoes={
   const limite=setTimeout(()=>r.state!=='inactive'&&r.stop(),60000);
   gravador={parar:()=>r.stop(),cancelar:()=>{vale=false;r.stop()}};r.start();botaoChat();aviso('Gravando… até 1 minuto. Toque em Enviar.')},
  parar:()=>gravador?.parar(),
- grupo:async k=>{const g=perfil.grupos||[];await F.updateDoc(F.doc(db,'users',eu),{grupos:g.includes(k)?g.filter(x=>x!==k):[...g,k]})},
- abrirGrupo:k=>{grupo=k;desenhar('topo')},
+ novoGrupo:()=>{const q=$('#st'),l=amigos().filter(u=>!bloq[u]);q.hidden=false;q.innerHTML=`<div class="linha"><b class="cresce">Criar grupo</b><button data-a="fecharStatus" aria-label="Fechar">✕</button></div><input type="text" id="gnome" maxlength="30" placeholder="Nome do grupo" style="color:#1f1438"><b>Quem vai participar</b>${listaAmigos(l)||'<p>Adicione amigos primeiro para colocar no grupo.</p>'}<button class="bt" data-a="criarGrupo">Criar</button>`},
+ criarGrupo:async()=>{const nome=$('#gnome').value.trim(),l=marcados();if(!nome)return aviso('Dê um nome ao grupo.');if(!l.length)return aviso('Marque pelo menos um amigo.');fecharSt();const g={nome,dono:eu,membros:[eu,...l].slice(0,50),foto:''};const d=await F.addDoc(F.collection(db,'grupos'),{...g,criado:F.serverTimestamp()});meus[d.id]=meus[d.id]||{id:d.id,...g};acoes.chat('g:'+d.id)},
+ info:()=>infoGrupo(gid(com)),
+ adicionar:async()=>{const id=gid(com),l=marcados();if(!l.length)return aviso('Marque quem vai entrar.');await F.updateDoc(F.doc(db,'grupos',id),{membros:[...meus[id].membros,...l].slice(0,50)});fecharSt();aviso('Adicionado.')},
+ tirar:async u=>{const id=gid(com);if(!confirm('Remover '+nomeDe(u)+' do grupo?'))return;await F.updateDoc(F.doc(db,'grupos',id),{membros:F.arrayRemove(u)});fecharSt();aviso('Removido.')},
+ sairGrupo:async()=>{const id=gid(com);if(!confirm('Sair do grupo?'))return;fecharSt();acoes.ir('grupos');await F.updateDoc(F.doc(db,'grupos',id),{membros:F.arrayRemove(eu)})},
+ apagarGrupo:async()=>{const id=gid(com);if(!confirm('Apagar o grupo para todo mundo?'))return;fecharSt();acoes.ir('grupos');const l=await F.getDocs(F.collection(db,'grupos',id,'msgs'));for(const d of l.docs)await F.deleteDoc(F.doc(db,'grupos',id,'msgs',d.id));await F.deleteDoc(F.doc(db,'grupos',id))},
  limparAvisos:async()=>{for(const a of avisos)await F.deleteDoc(F.doc(db,'users',eu,'avisos',a.id))},
  verStatus:u=>{vendo=u;passo=0;mostrarSt()},
  proximo:()=>{passo++;mostrarSt()},
@@ -199,5 +220,5 @@ document.addEventListener('dragstart',e=>e.preventDefault());
 document.addEventListener('change',e=>{if(e.target.id==='quem'){quem=e.target.value;$('#marcar').hidden=quem!=='escolher'}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='rodape')acoes.enviar().catch(falhou)});
 function reduzir(f,max=900){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.7))};i.onerror=()=>no(new Error('foto inválida'));i.src=u})}
-document.addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;const onde=e.target.dataset.f;e.target.value='';try{const d=await reduzir(f,onde==='perfil'?240:900);if(onde==='perfil'){await F.updateDoc(F.doc(db,'users',eu),{foto:d});aviso('Foto do perfil trocada.')}else if(onde==='chat')await enviarMsg('',d);else if(onde==='status')await postarStatus('',d);else{foto=d;desenhar()}}catch(x){falhou(x)}});
+document.addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;const onde=e.target.dataset.f,qual=e.target.dataset.g;e.target.value='';try{const d=await reduzir(f,onde==='perfil'||onde==='grupo'?240:900);if(onde==='perfil'){await F.updateDoc(F.doc(db,'users',eu),{foto:d});aviso('Foto do perfil trocada.')}else if(onde==='grupo'){await F.updateDoc(F.doc(db,'grupos',qual),{foto:d});fecharSt();aviso('Foto do grupo trocada.')}else if(onde==='chat')await enviarMsg('',d);else if(onde==='status')await postarStatus('',d);else{foto=d;desenhar()}}catch(x){falhou(x)}});
 </script></body></html>
