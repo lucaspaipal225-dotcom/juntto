@@ -20,6 +20,10 @@ service cloud.firestore {
         allow create: if logado() && request.resource.data.de == eu();
         allow read, delete: if logado() && eu() == uid;
       }
+      // endereço do aparelho para as notificações
+      match /tokens/{t} {
+        allow read, write: if logado() && eu() == uid;
+      }
       match /bloqueados/{outro} {
         allow read, write: if logado() && eu() == uid;
       }
