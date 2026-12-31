@@ -82,7 +82,9 @@ service cloud.firestore {
           && request.resource.data.membros.size() <= 50
           && texto(request.resource.data.nome, 30)
           && texto(request.resource.data.foto, 90000))
-        || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ultima'])
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ultima'])
+          && request.resource.data.ultima.de == eu()
+          && texto(request.resource.data.ultima.t, 60))
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['membros'])
           && !(eu() in request.resource.data.membros)
           && resource.data.membros.hasAll(request.resource.data.membros)
@@ -126,7 +128,8 @@ service cloud.firestore {
       allow read: if logado() && eu() in resource.data.para;
       allow create: if logado() && request.resource.data.autor == eu()
         && texto(request.resource.data.texto, 150)
-        && texto(request.resource.data.foto, 900000);
+        && texto(request.resource.data.foto, 900000)
+        && texto(request.resource.data.get('dados', ''), 900000);
       allow update: if logado() && resource.data.autor == eu();
       allow delete: if dono() || (logado() && resource.data.autor == eu());
     }
