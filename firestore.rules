@@ -272,7 +272,14 @@ service cloud.firestore {
         && texto(request.resource.data.texto, 150)
         && texto(request.resource.data.foto, 900000)
         && texto(request.resource.data.get('dados', ''), 900000);
-      allow update: if logado() && resource.data.autor == eu();
+      // o autor edita; quem vê o status só põe ou tira a própria curtida
+      allow update: if logado() && (resource.data.autor == eu()
+        || (eu() in resource.data.para
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['curtidas'])
+          && request.resource.data.curtidas.toSet()
+               .difference(resource.data.get('curtidas', []).toSet())
+               .union(resource.data.get('curtidas', []).toSet().difference(request.resource.data.curtidas.toSet()))
+               .hasOnly([eu()])));
       allow delete: if dono() || (logado() && resource.data.autor == eu());
     }
 
