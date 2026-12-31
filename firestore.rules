@@ -53,6 +53,13 @@ service cloud.firestore {
       }
     }
 
+    match /capas/{uid} {
+      allow read: if logado();
+      allow write: if logado() && eu() == uid
+        && request.resource.data.keys().hasOnly(['foto'])
+        && texto(request.resource.data.foto, 300000);
+    }
+
     match /amizades/{id} {
       allow read, delete: if logado() && eu() in resource.data.membros;
       allow create: if logado()

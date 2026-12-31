@@ -34,21 +34,25 @@ h2{font-size:16px;padding:12px 16px 4px}
 #aviso{position:absolute;left:16px;right:16px;bottom:90px;background:var(--e);color:#fff;border-radius:12px;padding:12px;text-align:center;z-index:8}
 .conv{width:100%;text-align:left}.conv .cresce{min-width:0}.l1,.l2{display:flex;gap:8px;align-items:center;justify-content:space-between}.conv b,.conv small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}.conv time{font-size:12px;color:var(--m);flex:none}.nova time{color:var(--r);font-weight:700}.dia{align-self:center;margin:6px auto;background:#0000000d;border-radius:8px;padding:3px 10px;font-size:12px;width:fit-content}header .av{width:36px;height:36px;flex:none}.msg.sel{outline:2px solid var(--r)}.acoesMsg{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.acoesMsg>button{font-size:22px;min-width:38px;min-height:38px}.acoesMsg .bt{font-size:14px}.reac{display:inline-block;background:#fff;border-radius:10px;padding:0 6px;box-shadow:0 1px 3px #0003}.apagada{opacity:.6}header #sub{display:block;font-size:12px;opacity:.85}header .cresce{min-width:0}.prog{display:flex;gap:4px}.prog span{flex:1;height:3px;background:#fff4;border-radius:3px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:#fff}.prog .feito i{width:100%}.prog .agora i{animation:enche 5s linear forwards}@keyframes enche{to{width:100%}}
 #topo #sub{color:#fff;opacity:.9}
+.capa{height:140px;flex:none;background:linear-gradient(135deg,#6b21b6,#facc15);overflow:hidden}.capa img{width:100%;height:100%;object-fit:cover;display:block}
+#idade{position:fixed;inset:0;z-index:99;background:#6b21b6;color:#fff;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:24px;text-align:center}#idade[hidden]{display:none}
+#trava{position:fixed;inset:0;z-index:100;background:#6b21b6;color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:14px;padding:24px;text-align:center}#trava[hidden]{display:none}
 </style></head><body><div id="app">
 <div id="abre">
- <div class="logo">JUNTTO</div><p><b>Amizades que conectam.</b></p>
+ <div class="logo">JUNTTO</div><p><b>Amizades que conectam Rondônia.</b></p>
  <input class="campo" id="nome" placeholder="Seu nome (só para criar conta)" maxlength="30">
  <input class="campo" id="email" type="email" placeholder="E-mail" autocomplete="email">
  <input class="campo" id="senha" type="password" placeholder="Senha (6 ou mais)" autocomplete="current-password">
+ <label style="display:flex;gap:10px;align-items:center;justify-content:center;margin:10px 0"><input type="checkbox" id="maior" style="width:22px;height:22px"> Tenho 18 anos ou mais</label>
  <button class="amar" data-a="entrar">Entrar</button>
  <button class="amar" data-a="criar">Criar conta</button>
  <button class="amar" data-a="instalar" id="instalar" hidden>📲 Instalar no celular</button>
  <p style="margin-top:12px"><button data-a="esqueci" style="color:#fff;text-decoration:underline">Esqueci a senha</button></p>
 </div>
 <header id="topo"></header><main id="tela"></main><nav id="menu"></nav>
-<div id="st" hidden></div><div id="aviso" hidden></div></div>
+<div id="idade" hidden><h2>Você tem 18 anos ou mais?</h2><p>O Juntto é só para maiores de idade.</p><button class="amar" data-a="souMaior">Sim, sou maior de 18</button><button class="amar" data-a="sair">Não, sair</button></div><div id="trava" hidden><div class="logo">JUNTTO</div><p>🔒 Bloqueado</p><button class="amar" data-a="destravar">Desbloquear</button><button data-a="sairTrava" style="color:#fff;text-decoration:underline">Entrar com e-mail e senha</button></div><div id="st" hidden></div><div id="aviso" hidden></div></div>
 <script type="module">
-const VERSAO='8';
+const VERSAO='9';
 async function atualizar(){try{const v=(await(await fetch('versao.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d+$/.test(v)||v===VERSAO||document.activeElement?.value)return;if(sessionStorage.getItem('v')===v)return;sessionStorage.setItem('v',v);location.replace(location.pathname+'?v='+v)}catch(e){}}
 atualizar();document.addEventListener('visibilitychange',()=>document.hidden||atualizar());setInterval(atualizar,3e5);
 const V='https://www.gstatic.com/firebasejs/10.12.2/';
@@ -78,10 +82,11 @@ const avisar=(para,tipo)=>para===eu?0:F.addDoc(F.collection(db,'users',para,'avi
 A.onAuthStateChanged(auth,async u=>{
  fecharSt();limparUltimas();avisos=[];status=[];meus={};busca='';resposta='';
  parar.forEach(f=>f());parar=[];pararChat?.();pararChat=null;pararPres?.();pararPres=null;pres=null;
- if(!u){eu=null;aba='inicio';amizades=[];posts=[];pessoas={};coms={};msgs=[];bloq={};$('#tela').innerHTML='';$('#abre').hidden=false;return}
+ if(!u){eu=null;aba='inicio';amizades=[];posts=[];pessoas={};coms={};msgs=[];bloq={};$('#tela').innerHTML='';$('#idade').hidden=true;$('#trava').hidden=true;digitou=false;$('#maior').checked=false;$('#abre').hidden=false;return}
  eu=u.uid;
  try{if((await F.getDoc(F.doc(db,'banidos',eu))).exists()){aviso('Sua conta foi bloqueada pelo dono do Juntto.');return A.signOut(auth)}}catch(e){}
- $('#abre').hidden=true;presente();
+ $('#abre').hidden=true;$('#idade').hidden=maior();presente();
+ if(!digitou)travar();
  if(temPush()&&Notification.permission==='granted')inscrever().then(()=>desenhar()).catch(()=>{});
  try{
   const ref=F.doc(db,'users',eu),d=await F.getDoc(ref);
@@ -103,7 +108,7 @@ const botaoPessoa=u=>{const a=amizades.find(x=>outro(x)===u);
  if(!a)return `<button class="bt" data-a="pedir" data-i="${u}">Adicionar</button>`;
  if(a.status==='aceita')return `<button class="bt claro" data-a="chat" data-i="${u}">Mensagem</button>`;
  return a.de===eu?`<button class="bt claro" data-a="desfazer" data-i="${u}">Cancelar pedido</button>`:`<button class="bt" data-a="aceitar" data-i="${u}">Aceitar</button><button class="bt claro" data-a="desfazer" data-i="${u}">Recusar</button>`};
-const linhaPessoa=u=>`<div class="linha">${av(nomeDe(u),u)}<div class="cresce"><b>${esc(nomeDe(u))}</b><small>${esc(pessoas[u]?.bio)}</small></div>${botaoPessoa(u)}<button class="bt claro" data-a="bloquear" data-i="${u}" aria-label="Bloquear">🚫</button></div>`;
+const linhaPessoa=u=>`<div class="linha"><span data-a="verPerfil" data-i="${u}">${av(nomeDe(u),u)}</span><div class="cresce" data-a="verPerfil" data-i="${u}"><b>${esc(nomeDe(u))}</b><small>${esc(pessoas[u]?.bio)}</small></div>${botaoPessoa(u)}<button class="bt claro" data-a="bloquear" data-i="${u}" aria-label="Bloquear">🚫</button></div>`;
 const cartao=p=>`<article class="post"><div class="linha">${av(p.nome,p.autor)}<div class="cresce"><b>${esc(p.nome)}</b><small>${p.criado?p.criado.toDate().toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'agora'}</small></div>${p.autor===eu?`<button data-a="apagarPost" data-i="${p.id}" aria-label="Apagar">🗑️</button>`:`<button data-a="denunciar" data-i="${p.id}" aria-label="Denunciar">🚩</button>`}</div>${p.texto?`<p class="tx">${esc(p.texto)}</p>`:''}${p.foto?.startsWith('data:image/')?`<img class="foto" src="${esc(p.foto)}" alt="Foto">`:''}<div class="barra"><button class="bt claro" data-a="curtir" data-i="${p.id}">${p.curtidas.includes(eu)?'💜':'👍'} ${p.curtidas.length}</button><button class="bt claro" data-a="comentarios" data-i="${p.id}">💬 Comentários</button></div>${com===p.id?(coms[p.id]||[]).filter(c=>!bloq[c.autor]).map(c=>`<div class="com"><b>${esc(c.nome)}</b> ${esc(c.texto)}</div>`).join('')+`<div class="barra"><input type="text" id="ctx" maxlength="200" placeholder="Comentar…"><button class="bt" data-a="comentar" data-i="${p.id}">Enviar</button></div>`:''}</article>`;
 
 const vale=u=>status.filter(x=>x.autor===u&&x.parte===undefined&&!bloq[u]&&Date.now()-ms(x)<DIA).sort((a,b)=>ms(a)-ms(b));
@@ -185,8 +190,11 @@ const telas={
  pessoas:()=>`<div class="barra"><input type="text" id="busca" placeholder="Procurar pessoas pelo nome" value="${esc(busca)}"></div><div id="achados">${achados()}</div>`,
  mensagens:()=>`<div class="barra"><input type="text" id="filtro" placeholder="Pesquisar conversa" value="${esc(filtro)}"></div><div class="barra"><button class="bt claro cresce" data-a="novoGrupo">👥 Novo grupo</button></div>`+(conversas()||'<p class="linha">Adicione um amigo para conversar.</p>'),
  chat:()=>`<div class="chat">${msgs.filter(m=>!bloq[m.de]&&!(m.audio&&Date.now()-ms(m)>30*DIA)).map((m,i,l)=>`${i&&dia(ms(l[i-1]))===dia(ms(m))?'':`<div class="dia">${dia(ms(m))}</div>`}<div class="msg ${m.de===eu?'eu':''} ${sel===m.id?'sel':''}" data-a="marcar" data-i="${m.id}">${ehG(com)&&m.de!==eu?`<b style="display:block;font-size:12px">${esc(nomeDe(m.de))}</b>`:''}${m.apagada?'<i class="apagada">🚫 Mensagem apagada</i>':`${m.r?`<div class="cit">${esc(m.r)}</div>`:''}${m.audio?.startsWith('data:audio/')?`<audio controls src="${esc(m.audio)}"></audio>`:m.foto?.startsWith('data:image/')?`<img src="${esc(m.foto)}" alt="Foto">`:esc(m.texto)}`}<small>${new Date(ms(m)).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} ${m.de===eu&&!m.apagada?tique(m):''}</small>${m.apagada?'':reacoes(m)}${sel===m.id&&!m.apagada?`<div class="acoesMsg">${EMOJIS.map(e=>`<button data-a="reagir" data-i="${e}">${e}</button>`).join('')}<button class="bt claro" data-a="responder" data-i="${m.id}">↩️ Responder</button>${m.de===eu?`<button class="bt claro" data-a="apagarMsg" data-i="${m.id}">🗑️ Apagar</button>`:''}</div>`:''}</div>`).join('')}</div>`,
- perfil:()=>`<div class="linha">${av(perfil.nome,eu)}<div class="cresce"><b>${esc(perfil.nome)}</b><small>${esc(auth.currentUser?.email)}</small></div></div><div class="barra"><label class="bt claro cresce">📷 Tirar foto<input type="file" accept="image/*" capture="environment" data-f="perfil" hidden></label><label class="bt claro cresce">🖼️ Galeria<input type="file" accept="image/*" data-f="perfil" hidden></label></div><div class="barra"><input type="text" id="pnome" maxlength="30" value="${esc(perfil.nome)}" placeholder="Nome"></div><div class="barra"><input type="text" id="pbio" maxlength="160" value="${esc(perfil.bio)}" placeholder="Sobre você"></div><div class="barra"><button class="bt cresce" data-a="salvar">Salvar</button><button class="bt claro cresce" data-a="sair">Sair</button></div><div class="barra"><button class="bt claro cresce" data-a="online">${mostraOnline()?'🟢 Mostrando quando estou online (tocar para ocultar)':'⚪ Online oculto (tocar para mostrar)'}</button></div><h2>Bloqueados</h2>`+Object.entries(bloq).map(([u,n])=>`<div class="linha"><div class="cresce">${esc(n)}</div><button class="bt claro" data-a="desbloquear" data-i="${u}">Desbloquear</button></div>`).join('')+'<h2>Minhas postagens</h2>'+listaPosts(p=>p.autor===eu)
+ perfil:()=>`${capa(eu)}<div class="barra"><label class="bt claro cresce">📷 Tirar capa<input type="file" accept="image/*" capture="environment" data-f="capa" hidden></label><label class="bt claro cresce">🖼️ Capa da galeria<input type="file" accept="image/*" data-f="capa" hidden></label></div><div class="linha">${av(perfil.nome,eu)}<div class="cresce"><b>${esc(perfil.nome)}</b><small>📍 Rondônia</small><small>${esc(auth.currentUser?.email)}</small></div></div><div class="barra"><label class="bt claro cresce">📷 Tirar foto<input type="file" accept="image/*" capture="environment" data-f="perfil" hidden></label><label class="bt claro cresce">🖼️ Galeria<input type="file" accept="image/*" data-f="perfil" hidden></label></div><div class="barra"><input type="text" id="pnome" maxlength="30" value="${esc(perfil.nome)}" placeholder="Nome"></div><div class="barra"><input type="text" id="pbio" maxlength="160" value="${esc(perfil.bio)}" placeholder="Sobre você"></div><div class="barra"><button class="bt cresce" data-a="salvar">Salvar</button><button class="bt claro cresce" data-a="sair">Sair</button></div><div class="barra"><button class="bt claro cresce" data-a="online">${mostraOnline()?'🟢 Mostrando quando estou online (tocar para ocultar)':'⚪ Online oculto (tocar para mostrar)'}</button></div>${temTrava()?`<div class="barra"><button class="bt claro cresce" data-a="trava">${chaveTrava()?'🔒 Bloqueio do celular ligado (tocar para desligar)':'🔓 Pedir o bloqueio do celular ao abrir'}</button></div>`:''}<h2>Bloqueados</h2>`+Object.entries(bloq).map(([u,n])=>`<div class="linha"><div class="cresce">${esc(n)}</div><button class="bt claro" data-a="desbloquear" data-i="${u}">Desbloquear</button></div>`).join('')+'<h2>Minhas postagens</h2>'+listaPosts(p=>p.autor===eu)
 };
+const capas={};
+const capa=u=>`<div class="capa" data-capa="${u}">${capas[u]?`<img src="${esc(capas[u])}" alt="Capa">`:''}</div>`;
+async function carregarCapa(u){try{const d=await F.getDoc(F.doc(db,'capas',u)),f=d.exists()?d.data().foto:'';capas[u]=f?.startsWith('data:image/')?f:'';if(capas[u])document.querySelectorAll('[data-capa]').forEach(e=>{if(e.dataset.capa===u)e.innerHTML=`<img src="${esc(capas[u])}" alt="Capa">`})}catch(e){}}
 const semResposta=()=>resposta?`<div class="cit" style="width:100%">${esc(resposta)} <button data-a="semResposta" aria-label="Cancelar">✕</button></div>`:'';
 function tempoGrav(){const e=$('#rec');if(e)e.textContent='● Gravando 0:'+String(Math.min(59,Math.floor((Date.now()-gravIni)/1000))).padStart(2,'0')+' / 1:00'}
 setInterval(tempoGrav,500);
@@ -200,8 +208,8 @@ function desenhar(fim){
  if(aba==='chat'&&t.querySelector('audio:not([paused])')&&[...t.querySelectorAll('audio')].some(a=>!a.paused))return;
  const guardado=[...document.querySelectorAll('main input[type=text],#rodape')].map(i=>[i.id,i.value]);
  const naoLidas=Object.entries(ultimas).reduce((n,[u,c])=>n+(bloq[u]?0:c.novas||0),0)+gruposNovos();
- $('#topo').innerHTML=aba==='chat'?`<button data-a="ir" data-i="mensagens" aria-label="Voltar">←</button>${ehG(com)?avG(meus[gid(com)]):av(nomeDe(com),com)}<div class="cresce"><h1>${esc(ehG(com)?meus[gid(com)].nome:nomeDe(com))}</h1><small id="sub">${esc(ehG(com)?meus[gid(com)].membros.length+' participantes':textoPres())}</small></div><button data-a="${ehG(com)?'info':'opcoes'}" aria-label="Opções">${ehG(com)?'ℹ️':'⋮'}</button>`:`<h1>${{inicio:'JUNTTO',pessoas:'Amigos',mensagens:'Conversas',perfil:'Perfil',avisos:'Notificações'}[aba]}</h1>`;
- t.innerHTML=telas[aba]();
+ $('#topo').innerHTML=aba==='chat'?`<button data-a="ir" data-i="mensagens" aria-label="Voltar">←</button>${ehG(com)?avG(meus[gid(com)]):av(nomeDe(com),com)}<div class="cresce" ${ehG(com)?'':`data-a="verPerfil" data-i="${com}"`}><h1>${esc(ehG(com)?meus[gid(com)].nome:nomeDe(com))}</h1><small id="sub">${esc(ehG(com)?meus[gid(com)].membros.length+' participantes':textoPres())}</small></div><button data-a="${ehG(com)?'info':'opcoes'}" aria-label="Opções">${ehG(com)?'ℹ️':'⋮'}</button>`:`<h1>${{inicio:'JUNTTO',pessoas:'Amigos',mensagens:'Conversas',perfil:'Perfil',avisos:'Notificações'}[aba]}</h1>`;
+ t.innerHTML=telas[aba]();if(aba==='perfil'&&!(eu in capas))carregarCapa(eu);
  if(aba==='chat'){if(!$('#rodape'))$('#menu').innerHTML=`<div style="width:100%"><div id="resp" class="barra" style="padding:0 12px"></div><div class="barra"><button class="bt claro soGrav" data-a="cancelarAudio" aria-label="Cancelar áudio" hidden>🗑️</button><span class="soGrav cresce" id="rec" hidden></span><label class="bt claro semGrav" aria-label="Tirar foto">📷<input type="file" accept="image/*" capture="environment" data-f="chat" hidden></label><label class="bt claro semGrav" aria-label="Galeria">🖼️<input type="file" accept="image/*" data-f="chat" hidden></label><input type="text" class="semGrav" id="rodape" maxlength="500" placeholder="Mensagem"><button class="bt" id="acao" data-a="gravar" style="flex:none">🎤</button></div></div>`;$('#resp').innerHTML=semResposta();$('#resp').hidden=!resposta}
  else{const n=pedidos().length+avisos.length;$('#menu').innerHTML=[['inicio','🏠','Início'],['mensagens','💬','Conversas'],['pessoas','🤝','Amigos'],['avisos','🔔','Avisos'],['perfil','👤','Perfil']].map(([k,i,r])=>`<button class="${aba===k?'on':''}" data-a="ir" data-i="${k}"><span>${i}</span>${r}${k==='avisos'&&n?` <em class="bola">${n}</em>`:''}${k==='mensagens'&&naoLidas?` <em class="bola">${naoLidas}</em>`:''}</button>`).join('')}
  guardado.forEach(([id,v])=>{const i=id&&document.getElementById(id);if(i&&v)i.value=v});
@@ -214,8 +222,26 @@ async function enviarMsg(texto,img,audio='',para=com){const r=resposta;resposta=
 let convite=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();convite=e;$('#instalar').hidden=false});
 addEventListener('appinstalled',()=>{convite=null;$('#instalar').hidden=true});
-const login=f=>f(auth,$('#email').value.trim(),$('#senha').value);
+// bloqueio do próprio celular (digital, rosto, PIN ou desenho) para abrir o app
+let digitou=false,saiu=0;
+const temTrava=()=>!!window.PublicKeyCredential&&!!navigator.credentials;
+const chaveTrava=()=>{try{return localStorage.getItem('trava_'+eu)}catch(e){return null}};
+const sorte=()=>crypto.getRandomValues(new Uint8Array(32));
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b))),deB64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function destravar(){const id=chaveTrava();if(!id)return $('#trava').hidden=true;
+ try{await navigator.credentials.get({publicKey:{challenge:sorte(),allowCredentials:[{type:'public-key',id:deB64(id)}],userVerification:'required',timeout:60000}});$('#trava').hidden=true}catch(e){}}
+function travar(){if(!eu||!chaveTrava())return;$('#trava').hidden=false;destravar()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saiu=Date.now();else if(saiu&&Date.now()-saiu>12e4)travar()});
+const maior=()=>{try{return localStorage.getItem('maior')==='1'}catch(e){return false}};
+const marcarMaior=()=>{try{localStorage.setItem('maior','1')}catch(e){}};
+const login=f=>{if(!$('#maior').checked)return aviso('Marque que você tem 18 anos ou mais.');marcarMaior();digitou=true;return f(auth,$('#email').value.trim(),$('#senha').value)};
 const acoes={
+ destravar,
+ sairTrava:async()=>{try{localStorage.removeItem('trava_'+eu)}catch(e){}$('#trava').hidden=true;await acoes.sair()},
+ trava:async()=>{if(chaveTrava()){try{await navigator.credentials.get({publicKey:{challenge:sorte(),allowCredentials:[{type:'public-key',id:deB64(chaveTrava())}],userVerification:'required'}});localStorage.removeItem('trava_'+eu);aviso('Bloqueio desligado.')}catch(e){aviso('Não foi desligado.')}return desenhar()}
+  try{const c=await navigator.credentials.create({publicKey:{challenge:sorte(),rp:{name:'Juntto'},user:{id:new TextEncoder().encode(eu),name:auth.currentUser.email,displayName:perfil.nome||'Juntto'},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required'},timeout:60000}});localStorage.setItem('trava_'+eu,b64(c.rawId));aviso('Bloqueio ligado neste celular.')}catch(e){aviso('Não deu para ligar. Confira se o celular tem bloqueio de tela.')}desenhar()},
+ souMaior:()=>{marcarMaior();$('#idade').hidden=true},
+ verPerfil:async u=>{const q=$('#st');q.hidden=false;q.innerHTML=`<div class="linha"><b class="cresce">Perfil</b><button data-a="fecharStatus" aria-label="Fechar">✕</button></div>${capa(u)}<div class="linha">${av(nomeDe(u),u)}<div class="cresce"><b>${esc(nomeDe(u))}</b><small>📍 Rondônia</small></div></div><p>${esc(pessoas[u]?.bio)}</p>`;await carregarCapa(u)},
  online:async()=>{try{localStorage.setItem('semOnline',mostraOnline()?'1':'0')}catch(e){}await presente();desenhar()},
  ativarAvisos:async()=>{if(await Notification.requestPermission()!=='granted'){desenhar();return aviso('Sem a permissão o celular não avisa.')}try{await inscrever();aviso('Notificações ativadas neste celular.')}catch(e){aviso('Não consegui ativar. Tente de novo.')}desenhar()},
  instalar:async()=>{if(!convite)return;convite.prompt();await convite.userChoice;convite=null;$('#instalar').hidden=true},
@@ -284,5 +310,5 @@ document.addEventListener('change',e=>{if(e.target.id==='quem'){quem=e.target.va
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='rodape')acoes.enviar().catch(falhou)});
 function reduzir(f,max=900){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.7))};i.onerror=()=>no(new Error('foto inválida'));i.src=u})}
 document.addEventListener('change',async e=>{const f=e.target.files?.[0];if(!f)return;
- if(e.target.matches('[data-v]')){e.target.value='';try{aviso('Preparando o vídeo… espere.');const d=await prepararVideo(f);if($('#st').hidden)return;await postarStatus('','',d)}catch(x){falhou(x)}return}const onde=e.target.dataset.f,qual=e.target.dataset.g;e.target.value='';try{const d=await reduzir(f,onde==='perfil'||onde==='grupo'?240:900);if(onde==='perfil'){await F.updateDoc(F.doc(db,'users',eu),{foto:d});aviso('Foto do perfil trocada.')}else if(onde==='grupo'){await F.updateDoc(F.doc(db,'grupos',qual),{foto:d});fecharSt();aviso('Foto do grupo trocada.')}else if(onde==='chat')await enviarMsg('',d);else if(onde==='status')await postarStatus('',d);else{foto=d;desenhar()}}catch(x){falhou(x)}});
+ if(e.target.matches('[data-v]')){e.target.value='';try{aviso('Preparando o vídeo… espere.');const d=await prepararVideo(f);if($('#st').hidden)return;await postarStatus('','',d)}catch(x){falhou(x)}return}const onde=e.target.dataset.f,qual=e.target.dataset.g;e.target.value='';try{const d=await reduzir(f,onde==='perfil'||onde==='grupo'?240:onde==='capa'?720:900);if(onde==='perfil'){await F.updateDoc(F.doc(db,'users',eu),{foto:d});aviso('Foto do perfil trocada.')}else if(onde==='capa'){await F.setDoc(F.doc(db,'capas',eu),{foto:d});capas[eu]=d;desenhar();aviso('Capa trocada.')}else if(onde==='grupo'){await F.updateDoc(F.doc(db,'grupos',qual),{foto:d});fecharSt();aviso('Foto do grupo trocada.')}else if(onde==='chat')await enviarMsg('',d);else if(onde==='status')await postarStatus('',d);else{foto=d;desenhar()}}catch(x){falhou(x)}});
 </script></body></html>
