@@ -1,0 +1,6 @@
+plugins { id 'com.android.application' version '8.5.2' }
+android {
+    namespace 'app.juntto.dono'
+    compileSdk 34
+    defaultConfig { applicationId 'app.juntto.dono'; minSdk 24; targetSdk 34; versionCode 1; versionName '1.0' }
+}

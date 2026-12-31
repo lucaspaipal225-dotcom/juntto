@@ -1,16 +1,25 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function logado() { return request.auth != null; }
+    function dono() { return request.auth != null && request.auth.uid == 'u7F9VvUkcvTv9qx1pSQD4PQXdnL2'; }
+    function logado() {
+      return request.auth != null
+        && !exists(/databases/$(database)/documents/banidos/$(request.auth.uid));
+    }
     function eu() { return request.auth.uid; }
     function texto(v, max) { return v is string && v.size() <= max; }
 
     match /users/{uid} {
       allow read: if logado();
       allow create, update: if logado() && eu() == uid
-        && request.resource.data.keys().hasOnly(['nome','bio','criado'])
+        && request.resource.data.keys().hasOnly(['nome','bio','criado','foto','grupos'])
         && texto(request.resource.data.nome, 30)
-        && texto(request.resource.data.bio, 160);
+        && texto(request.resource.data.bio, 160)
+        && texto(request.resource.data.get('foto', ''), 90000);
+      match /avisos/{a} {
+        allow create: if logado() && request.resource.data.de == eu();
+        allow read, delete: if logado() && eu() == uid;
+      }
       match /bloqueados/{outro} {
         allow read, write: if logado() && eu() == uid;
       }
@@ -35,7 +44,7 @@ service cloud.firestore {
     match /posts/{post} {
       allow read: if logado();
       allow create: if logado() && request.resource.data.autor == eu()
-        && request.resource.data.keys().hasOnly(['autor','nome','texto','foto','curtidas','criado'])
+        && request.resource.data.keys().hasOnly(['autor','nome','texto','foto','grupo','curtidas','criado'])
         && texto(request.resource.data.nome, 30)
         && texto(request.resource.data.texto, 300)
         && texto(request.resource.data.foto, 900000)
@@ -46,14 +55,14 @@ service cloud.firestore {
              .difference(resource.data.curtidas.toSet())
              .union(resource.data.curtidas.toSet().difference(request.resource.data.curtidas.toSet()))
              .hasOnly([eu()]);
-      allow delete: if logado() && resource.data.autor == eu();
+      allow delete: if dono() || (logado() && resource.data.autor == eu());
 
       match /comentarios/{c} {
         allow read: if logado();
         allow create: if logado() && request.resource.data.autor == eu()
           && texto(request.resource.data.nome, 30)
           && texto(request.resource.data.texto, 200);
-        allow delete: if logado() && resource.data.autor == eu();
+        allow delete: if dono() || (logado() && resource.data.autor == eu());
       }
     }
 
@@ -66,12 +75,33 @@ service cloud.firestore {
       allow create: if participa() && amigos()
         && request.resource.data.de == eu()
         && texto(request.resource.data.texto, 500)
+        && texto(request.resource.data.foto, 900000)
+        && texto(request.resource.data.audio, 400000)
+        && texto(request.resource.data.r, 100);
+      allow update: if participa() && resource.data.de != eu()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lida']);
+      allow delete: if participa() && (resource.data.de == eu()
+        || (resource.data.audio != '' && request.time > resource.data.criado + duration.value(30, 'd')));
+    }
+
+    match /status/{s} {
+      allow read: if logado() && eu() in resource.data.para;
+      allow create: if logado() && request.resource.data.autor == eu()
+        && texto(request.resource.data.texto, 150)
         && texto(request.resource.data.foto, 900000);
-      allow delete: if participa() && resource.data.de == eu();
+      allow update: if logado() && resource.data.autor == eu();
+      allow delete: if dono() || (logado() && resource.data.autor == eu());
     }
 
     match /denuncias/{d} {
       allow create: if logado() && request.resource.data.de == eu();
+      allow read, delete: if dono();
+    }
+
+    match /banidos/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow read: if dono();
+      allow create, delete: if dono() && uid != request.auth.uid;
     }
   }
 }
