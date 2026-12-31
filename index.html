@@ -32,7 +32,9 @@ h2{font-size:16px;padding:12px 16px 4px}
 #st textarea,#st select{width:100%;border:0;border-radius:12px;padding:12px;font:inherit}
 .msg{touch-action:pan-y}.msg small{display:block;text-align:right;color:var(--m);font-size:11px}.cit{border-left:4px solid var(--r);background:#6a1fb514;border-radius:8px;padding:4px 8px;margin-bottom:4px;font-size:13px}.msg audio{width:220px;max-width:100%}.lida{color:#0b8ff0}
 #aviso{position:absolute;left:16px;right:16px;bottom:90px;background:var(--e);color:#fff;border-radius:12px;padding:12px;text-align:center;z-index:8}
-.conv{width:100%;text-align:left}.conv .cresce{min-width:0}.l1,.l2{display:flex;gap:8px;align-items:center;justify-content:space-between}.conv b,.conv small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}.conv time{font-size:12px;color:var(--m);flex:none}.nova time{color:var(--r);font-weight:700}.dia{align-self:center;margin:6px auto;background:#0000000d;border-radius:8px;padding:3px 10px;font-size:12px;width:fit-content}header .av{width:36px;height:36px;flex:none}</style></head><body><div id="app">
+.conv{width:100%;text-align:left}.conv .cresce{min-width:0}.l1,.l2{display:flex;gap:8px;align-items:center;justify-content:space-between}.conv b,.conv small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}.conv time{font-size:12px;color:var(--m);flex:none}.nova time{color:var(--r);font-weight:700}.dia{align-self:center;margin:6px auto;background:#0000000d;border-radius:8px;padding:3px 10px;font-size:12px;width:fit-content}header .av{width:36px;height:36px;flex:none}.msg.sel{outline:2px solid var(--r)}.acoesMsg{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.acoesMsg>button{font-size:22px;min-width:38px;min-height:38px}.acoesMsg .bt{font-size:14px}.reac{display:inline-block;background:#fff;border-radius:10px;padding:0 6px;box-shadow:0 1px 3px #0003}.apagada{opacity:.6}header #sub{display:block;font-size:12px;opacity:.85}header .cresce{min-width:0}.prog{display:flex;gap:4px}.prog span{flex:1;height:3px;background:#fff4;border-radius:3px;overflow:hidden}.prog i{display:block;height:100%;width:0;background:#fff}.prog .feito i{width:100%}.prog .agora i{animation:enche 5s linear forwards}@keyframes enche{to{width:100%}}
+#topo #sub{color:#fff;opacity:.9}
+</style></head><body><div id="app">
 <div id="abre">
  <div class="logo">JUNTTO</div><p><b>Amizades que conectam.</b></p>
  <input class="campo" id="nome" placeholder="Seu nome (só para criar conta)" maxlength="30">
@@ -46,7 +48,7 @@ h2{font-size:16px;padding:12px 16px 4px}
 <header id="topo"></header><main id="tela"></main><nav id="menu"></nav>
 <div id="st" hidden></div><div id="aviso" hidden></div></div>
 <script type="module">
-const VERSAO='7';
+const VERSAO='8';
 async function atualizar(){try{const v=(await(await fetch('versao.txt?'+Date.now(),{cache:'no-store'})).text()).trim();if(!/^\d+$/.test(v)||v===VERSAO||document.activeElement?.value)return;if(sessionStorage.getItem('v')===v)return;sessionStorage.setItem('v',v);location.replace(location.pathname+'?v='+v)}catch(e){}}
 atualizar();document.addEventListener('visibilitychange',()=>document.hidden||atualizar());setInterval(atualizar,3e5);
 const V='https://www.gstatic.com/firebasejs/10.12.2/';
@@ -59,6 +61,7 @@ const $=s=>document.querySelector(s),esc=t=>String(t??'').replace(/[&<>"]/g,c=>(
 const av=(n,u)=>{const f=pessoas[u]?.foto;return f?.startsWith('data:image/')?`<img class="av" src="${esc(f)}" alt="">`:`<span class="av">${esc((n||'?')[0].toUpperCase())}</span>`};
 const DIA=864e5,ms=x=>x?.criado?x.criado.toDate().getTime():Date.now();
 let meus={},busca='',avisos=[],status=[],ultimas={},pararUlt={},resposta='',gravador=null,quem='amigos',vendo=null,passo=0;
+let pararPres=null,pres=null;
 let eu=null,perfil={nome:'',bio:''},pessoas={},amizades=[],posts=[],coms={},msgs=[],bloq={},aba='inicio',com='',foto='',parar=[],pararChat=null;
 let tAv;const aviso=t=>{const a=$('#aviso');a.textContent=t;a.hidden=false;clearTimeout(tAv);tAv=setTimeout(()=>a.hidden=true,3500)};
 const ERROS={'auth/email-already-in-use':'Esse e-mail já tem conta. Toque em Entrar.','auth/invalid-credential':'E-mail ou senha errados.','auth/invalid-email':'E-mail inválido.','auth/weak-password':'A senha precisa de 6 ou mais caracteres.','auth/missing-password':'Digite a senha.','auth/network-request-failed':'Sem internet.','permission-denied':'Sem permissão. Confira as regras do banco.'};
@@ -74,11 +77,11 @@ function ouvirUltimas(){amigos().forEach(u=>{if(pararUlt[u])return;pararUlt[u]=F
 const avisar=(para,tipo)=>para===eu?0:F.addDoc(F.collection(db,'users',para,'avisos'),{de:eu,tipo,criado:F.serverTimestamp()}).catch(()=>{});
 A.onAuthStateChanged(auth,async u=>{
  fecharSt();limparUltimas();avisos=[];status=[];meus={};busca='';resposta='';
- parar.forEach(f=>f());parar=[];pararChat?.();pararChat=null;
+ parar.forEach(f=>f());parar=[];pararChat?.();pararChat=null;pararPres?.();pararPres=null;pres=null;
  if(!u){eu=null;aba='inicio';amizades=[];posts=[];pessoas={};coms={};msgs=[];bloq={};$('#tela').innerHTML='';$('#abre').hidden=false;return}
  eu=u.uid;
  try{if((await F.getDoc(F.doc(db,'banidos',eu))).exists()){aviso('Sua conta foi bloqueada pelo dono do Juntto.');return A.signOut(auth)}}catch(e){}
- $('#abre').hidden=true;
+ $('#abre').hidden=true;presente();
  if(temPush()&&Notification.permission==='granted')inscrever().then(()=>desenhar()).catch(()=>{});
  try{
   const ref=F.doc(db,'users',eu),d=await F.getDoc(ref);
@@ -90,7 +93,7 @@ A.onAuthStateChanged(auth,async u=>{
  ouvir(F.query(F.collection(db,'users',eu,'avisos'),F.orderBy('criado','desc'),F.limit(40)),s=>{avisos=s.docs.map(d=>({id:d.id,...d.data()}))});
  ouvir(F.query(F.collection(db,'status'),F.where('para','array-contains',eu)),s=>{status=s.docs.map(d=>({id:d.id,...d.data()}));status.filter(x=>x.autor===eu&&Date.now()-ms(x)>DIA).forEach(x=>F.deleteDoc(F.doc(db,'status',x.id)).catch(()=>{}))});
  ouvir(F.query(F.collection(db,'posts'),F.orderBy('criado','desc'),F.limit(50)),s=>{posts=s.docs.map(d=>({id:d.id,...d.data()}))});
- ouvir(F.query(F.collection(db,'grupos'),F.where('membros','array-contains',eu)),s=>{meus={};s.docs.forEach(d=>meus[d.id]={id:d.id,...d.data()})});
+ ouvir(F.query(F.collection(db,'grupos'),F.where('membros','array-contains',eu)),s=>{meus={};s.docs.forEach(d=>meus[d.id]={id:d.id,...d.data()});entregues()});
  ouvir(F.collection(db,'users',eu,'bloqueados'),s=>{bloq={};s.forEach(d=>bloq[d.id]=d.data().nome)});
 });
 
@@ -107,8 +110,9 @@ const vale=u=>status.filter(x=>x.autor===u&&x.parte===undefined&&!bloq[u]&&Date.
 const faixa=()=>`<div class="faixa"><button data-a="${vale(eu).length?'verStatus':'novoStatus'}" data-i="${eu}"><span class="${vale(eu).length?'anel':''}">${av(perfil.nome,eu)}</span>Meu status</button>${vale(eu).length?'<button data-a="novoStatus"><span class="av">+</span>Novo</button>':''}${[...new Set(status.map(x=>x.autor))].filter(u=>u!==eu&&vale(u).length).map(u=>`<button data-a="verStatus" data-i="${u}"><span class="anel">${av(nomeDe(u),u)}</span>${esc(nomeDe(u).split(' ')[0])}</button>`).join('')}</div>`;
 const escrever=()=>`<div class="barra"><input type="text" id="novo" maxlength="300" placeholder="O que está acontecendo?"></div>${foto?`<img class="foto" src="${foto}" alt="Foto escolhida">`:''}<div class="barra"><label class="bt claro cresce">📷 Câmera<input type="file" accept="image/*" capture="environment" data-f="post" hidden></label><label class="bt claro cresce">🖼️ Galeria<input type="file" accept="image/*" data-f="post" hidden></label><button class="bt cresce" data-a="publicar">Publicar</button></div>`;
 const listaPosts=f=>posts.filter(p=>!bloq[p.autor]&&f(p)).map(cartao).join('')||'<p class="linha">Ainda não há postagens.</p>';
-function fecharSt(){vendo=null;const q=$('#st');q.hidden=true;q.innerHTML=''}
-function mostrarSt(){const x=vale(vendo)[passo];if(!x)return fecharSt();const q=$('#st');q.hidden=false;q.innerHTML=`<div class="linha">${av(nomeDe(vendo),vendo)}<b class="cresce">${esc(nomeDe(vendo))}</b>${vendo===eu?`<button data-a="apagarStatus" data-i="${x.id}" aria-label="Apagar">🗑️</button>`:''}<button data-a="fecharStatus" aria-label="Fechar">✕</button></div><div class="meio" data-a="proximo">${x.video?videoSt(x):x.foto?.startsWith('data:image/')?`<img class="foto" src="${esc(x.foto)}" alt="Status">`:esc(x.texto)}</div><p style="text-align:center;opacity:.7">Toque para passar</p>`;const v=q.querySelector('video');if(v){v.onended=()=>{passo++;mostrarSt()};v.play().catch(()=>{v.muted=true;v.play().catch(()=>{v.controls=true})})}}
+let tSt;
+function fecharSt(){clearTimeout(tSt);vendo=null;const q=$('#st');q.hidden=true;q.innerHTML=''}
+function mostrarSt(){clearTimeout(tSt);const x=vale(vendo)[passo];if(!x)return fecharSt();const q=$('#st');q.hidden=false;q.innerHTML=`<div class="prog">${vale(vendo).map((y,i)=>`<span class="${i<passo?'feito':i===passo&&!y.video?'agora':''}"><i></i></span>`).join('')}</div><div class="linha">${av(nomeDe(vendo),vendo)}<b class="cresce">${esc(nomeDe(vendo))}</b>${vendo===eu?`<button data-a="apagarStatus" data-i="${x.id}" aria-label="Apagar">🗑️</button>`:''}<button data-a="fecharStatus" aria-label="Fechar">✕</button></div><div class="meio" data-a="proximo">${x.video?videoSt(x):x.foto?.startsWith('data:image/')?`<img class="foto" src="${esc(x.foto)}" alt="Status">`:esc(x.texto)}</div><p style="text-align:center;opacity:.7">Toque para passar</p>`;const v=q.querySelector('video');if(v){v.onended=()=>{passo++;mostrarSt()};v.play().catch(()=>{v.muted=true;v.play().catch(()=>{v.controls=true})})}else tSt=setTimeout(()=>{passo++;mostrarSt()},5000)}
 function videoSt(x){const p=status.filter(y=>y.video===x.video&&y.autor===x.autor&&y.parte!==undefined).sort((a,b)=>a.parte-b.parte),d=p.map(y=>y.dados).join('');return p.length===x.partes&&d.startsWith('data:video/')?`<video class="foto" playsinline src="${esc(d)}"></video>`:'Carregando vídeo…'}
 const PARTE=900000,SEGUNDOS=30;
 // reduz o vídeo (480p) para caber no banco gratuito; leva o mesmo tempo da duração
@@ -144,7 +148,7 @@ const marcados=()=>[...document.querySelectorAll('[data-membro]:checked')].map(i
 const quando=t=>{if(!t)return'';const d=new Date(t),h=new Date(),o=new Date(Date.now()-DIA);return d.toDateString()===h.toDateString()?d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):d.toDateString()===o.toDateString()?'Ontem':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})};
 const dia=t=>{const q=quando(t);return q.includes(':')?'Hoje':q};
 function conversas(){const l=amigos().filter(u=>!bloq[u]).map(u=>{const c=ultimas[u]||{},m=c.m,t=m?ms(m):0;return{id:u,av:av(nomeDe(u),u),nome:nomeDe(u),t,txt:m?resumo(m):'Toque para conversar',tique:m&&m.de===eu?`<span class="${m.lida===true?'lida':''}">${m.lida?'✓✓':'✓'}</span> `:'',novas:c.novas||0}}).concat(Object.values(meus).map(g=>{const x=g.ultima;return{id:'g:'+g.id,av:avG(g),nome:g.nome,t:x?.em||ms(g),txt:x?(x.de===eu?'Você':nomeDe(x.de))+': '+x.t:'Grupo criado',tique:'',novas:novoNoGrupo(g)?'•':0}})).sort((a,b)=>b.t-a.t);
- return l.map(c=>`<button class="linha conv${c.novas?' nova':''}" data-a="chat" data-i="${c.id}">${c.av}<span class="cresce"><span class="l1"><b>${esc(c.nome)}</b><time>${quando(c.t)}</time></span><span class="l2"><small>${c.tique}${esc(c.txt)}</small>${c.novas?`<em class="bola">${c.novas}</em>`:''}</span></span></button>`).join('')}
+ return l.filter(c=>c.nome.toLowerCase().includes(filtro.toLowerCase())).map(c=>`<button class="linha conv${c.novas?' nova':''}" data-a="chat" data-i="${c.id}">${c.av}<span class="cresce"><span class="l1"><b>${esc(c.nome)}</b><time>${quando(c.t)}</time></span><span class="l2"><small>${c.tique}${esc(c.txt)}</small>${c.novas?`<em class="bola">${c.novas}</em>`:''}</span></span></button>`).join('')}
 function infoGrupo(id){const g=meus[id];if(!g)return fecharSt();const sou=g.dono===eu,fora=amigos().filter(u=>!g.membros.includes(u)&&!bloq[u]),q=$('#st');q.hidden=false;
  q.innerHTML=`<div class="linha">${avG(g)}<b class="cresce">${esc(g.nome)}</b><button data-a="fecharStatus" aria-label="Fechar">✕</button></div>${sou?`<label class="bt claro">📷 Tirar foto do grupo<input type="file" accept="image/*" capture="environment" data-f="grupo" data-g="${id}" hidden></label><label class="bt claro">🖼️ Foto da galeria<input type="file" accept="image/*" data-f="grupo" data-g="${id}" hidden></label>`:''}<b>Participantes (${g.membros.length})</b>${g.membros.map(u=>`<div class="linha"><span class="cresce">${esc(u===eu?'Você':nomeDe(u))}${u===g.dono?' (criador)':''}</span>${sou&&u!==eu?`<button class="bt claro" data-a="tirar" data-i="${u}">Remover</button>`:''}</div>`).join('')}${sou&&fora.length?`<b>Adicionar amigos</b>${listaAmigos(fora)}<button class="bt" data-a="adicionar">Adicionar marcados</button>`:''}<button class="bt claro" data-a="${sou?'apagarGrupo':'sairGrupo'}">${sou?'Apagar grupo':'Sair do grupo'}</button>`}
 // notificações: o carteiro na Cloudflare toca o aparelho de quem recebe
@@ -157,51 +161,73 @@ async function inscrever(){const reg=await navigator.serviceWorker.register('sw.
  if(!i){const{chave}=await(await fetch(CARTEIRO+'/chave')).json();const k=Uint8Array.from(atob(chave.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));i=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:k})}
  await carteiro('/registrar',{endpoint:i.endpoint});ligado=true}
 const caixaAviso=()=>!temPush()||(ligado&&Notification.permission==='granted')?'':Notification.permission==='denied'?'<p class="linha">🔕 As notificações estão bloqueadas neste celular. Libere nas configurações do aparelho, em Notificações do Juntto.</p>':'<div class="barra"><button class="bt cresce" data-a="ativarAvisos">🔔 Ativar notificações de mensagem</button></div>';
-const resumo=m=>m.audio?'🎤 Áudio':m.foto?'📷 Foto':m.texto;
+let sel='',filtro='',gravIni=0,ultDig=0;const entFeito={},lidoFeito={};
+const mostraOnline=()=>{try{return localStorage.getItem('semOnline')!=='1'}catch(e){return true}};
+const tm=t=>t?.toDate?t.toDate().getTime():0;
+function presente(dig=''){if(!eu)return;const m=mostraOnline();return F.setDoc(F.doc(db,'presenca',eu),{on:m&&!document.hidden,visto:m?F.serverTimestamp():null,dig:m?dig:'',digEm:m&&dig?F.serverTimestamp():null}).catch(()=>{})}
+function textoPres(){if(!pres||ehG(com))return'';const agora=Date.now();if(pres.dig===eu&&agora-tm(pres.digEm)<6000)return'digitando…';const v=tm(pres.visto);if(pres.on&&agora-v<1e5)return'online';if(!v)return'';const q=quando(v),hora=new Date(v).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});return'visto por último '+(q.includes(':')?'hoje':q==='Ontem'?'ontem':q)+' às '+hora}
+const mostrarPres=()=>{const e=$('#sub');if(e)e.textContent=textoPres()};
+setInterval(mostrarPres,3000);setInterval(()=>document.hidden||presente(),45e3);
+document.addEventListener('visibilitychange',()=>presente());
+function tique(m){if(!ehG(com))return`<span class="${m.lida===true?'lida':''}">${m.lida?'✓✓':'✓'}</span>`;
+ const g=meus[gid(com)],o=g.membros.filter(u=>u!==eu),t=ms(m),tds=c=>o.length&&o.every(u=>tm(g[c]?.[u])>=t);return`<span class="${tds('lido')?'lida':''}">${tds('lido')||tds('ent')?'✓✓':'✓'}</span>`}
+const marcaG=(id,c)=>F.updateDoc(F.doc(db,'grupos',id),{[c+'.'+eu]:F.serverTimestamp()}).catch(()=>{});
+function entregues(){Object.values(meus).forEach(g=>{const u=g.ultima;if(u&&u.de!==eu&&entFeito[g.id]!==u.em&&!(aba==='chat'&&com==='g:'+g.id)){entFeito[g.id]=u.em;marcaG(g.id,'ent')}})}
+function lidoGrupo(){if(aba!=='chat'||!ehG(com)||document.hidden)return;const m=msgs.filter(x=>x.de!==eu).at(-1);if(m&&lidoFeito[com]!==m.id){lidoFeito[com]=m.id;marcaG(gid(com),'lido')}}
+const EMOJIS=['👍','❤️','😂','😮','😢','🙏'];
+const reacoes=m=>{const l=Object.values(m.reacoes||{});return l.length?`<span class="reac">${[...new Set(l)].map(esc).join('')}${l.length>1?' '+l.length:''}</span>`:''};
+const resumo=m=>m.apagada?'🚫 Mensagem apagada':m.audio?'🎤 Áudio':m.foto?'📷 Foto':m.texto;
 function achados(){const q=busca.toLowerCase(),ids=Object.keys(pessoas).filter(u=>u!==eu&&!bloq[u]&&nomeDe(u).toLowerCase().includes(q)),ped=pedidos().map(outro).filter(u=>ids.includes(u)),am=amigos().filter(u=>ids.includes(u));
  return (ped.length?'<h2>Pedidos de amizade</h2>'+ped.map(linhaPessoa).join(''):'')+`<h2>Meus amigos (${am.length})</h2>`+am.map(linhaPessoa).join('')+'<h2>Outras pessoas</h2>'+ids.filter(u=>!ped.includes(u)&&!am.includes(u)).map(linhaPessoa).join('')}
 const telas={
  inicio:()=>caixaAviso()+faixa()+escrever()+listaPosts(p=>!p.grupo),
- grupos:()=>'<div class="barra"><button class="bt cresce" data-a="novoGrupo">+ Criar grupo</button></div>'+(Object.keys(meus).length?(()=>{const d=document.createElement('div');d.innerHTML=conversas();d.querySelectorAll('.conv:not([data-i^="g:"])').forEach(e=>e.remove());return d.innerHTML})():'<p class="linha">Você ainda não tem grupos.</p>'),
  avisos:()=>caixaAviso()+(pedidos().length?'<h2>Pedidos de amizade</h2>'+pedidos().map(outro).map(linhaPessoa).join(''):'')+(avisos.filter(x=>!bloq[x.de]).map(x=>`<div class="linha">${av(nomeDe(x.de),x.de)}<div class="cresce"><b>${esc(nomeDe(x.de))}</b><small>${({curtiu:'curtiu sua postagem',comentou:'comentou sua postagem',aceitou:'aceitou seu pedido de amizade'})[x.tipo]||''}</small></div></div>`).join('')||'<p class="linha">Nenhuma notificação.</p>')+(avisos.length?'<div class="barra"><button class="bt claro cresce" data-a="limparAvisos">Limpar</button></div>':''),
  pessoas:()=>`<div class="barra"><input type="text" id="busca" placeholder="Procurar pessoas pelo nome" value="${esc(busca)}"></div><div id="achados">${achados()}</div>`,
- mensagens:()=>'<div class="barra"><button class="bt claro cresce" data-a="novoGrupo">👥 Novo grupo</button></div>'+(conversas()||'<p class="linha">Adicione um amigo para conversar.</p>'),
- chat:()=>`<div class="chat">${msgs.filter(m=>!bloq[m.de]&&!(m.audio&&Date.now()-ms(m)>30*DIA)).map((m,i,l)=>`${i&&dia(ms(l[i-1]))===dia(ms(m))?'':`<div class="dia">${dia(ms(m))}</div>`}<div class="msg ${m.de===eu?'eu':''}" data-id="${m.id}">${ehG(com)&&m.de!==eu?`<b style="display:block;font-size:12px">${esc(nomeDe(m.de))}</b>`:''}${m.r?`<div class="cit">${esc(m.r)}</div>`:''}${m.audio?.startsWith('data:audio/')?`<audio controls src="${esc(m.audio)}"></audio>`:m.foto?.startsWith('data:image/')?`<img src="${esc(m.foto)}" alt="Foto">`:esc(m.texto)}<small>${new Date(ms(m)).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} <button data-a="responder" data-i="${m.id}" aria-label="Responder">↩️</button>${m.de===eu?`<button data-a="apagarMsg" data-i="${m.id}" aria-label="Apagar">🗑️</button><span class="${m.lida===true?'lida':''}">${!ehG(com)&&m.lida?'✓✓':'✓'}</span>`:''}</small></div>`).join('')}</div>`,
- perfil:()=>`<div class="linha">${av(perfil.nome,eu)}<div class="cresce"><b>${esc(perfil.nome)}</b><small>${esc(auth.currentUser?.email)}</small></div></div><div class="barra"><label class="bt claro cresce">📷 Tirar foto<input type="file" accept="image/*" capture="environment" data-f="perfil" hidden></label><label class="bt claro cresce">🖼️ Galeria<input type="file" accept="image/*" data-f="perfil" hidden></label></div><div class="barra"><input type="text" id="pnome" maxlength="30" value="${esc(perfil.nome)}" placeholder="Nome"></div><div class="barra"><input type="text" id="pbio" maxlength="160" value="${esc(perfil.bio)}" placeholder="Sobre você"></div><div class="barra"><button class="bt cresce" data-a="salvar">Salvar</button><button class="bt claro cresce" data-a="sair">Sair</button></div><h2>Bloqueados</h2>`+Object.entries(bloq).map(([u,n])=>`<div class="linha"><div class="cresce">${esc(n)}</div><button class="bt claro" data-a="desbloquear" data-i="${u}">Desbloquear</button></div>`).join('')+'<h2>Minhas postagens</h2>'+listaPosts(p=>p.autor===eu)
+ mensagens:()=>`<div class="barra"><input type="text" id="filtro" placeholder="Pesquisar conversa" value="${esc(filtro)}"></div><div class="barra"><button class="bt claro cresce" data-a="novoGrupo">👥 Novo grupo</button></div>`+(conversas()||'<p class="linha">Adicione um amigo para conversar.</p>'),
+ chat:()=>`<div class="chat">${msgs.filter(m=>!bloq[m.de]&&!(m.audio&&Date.now()-ms(m)>30*DIA)).map((m,i,l)=>`${i&&dia(ms(l[i-1]))===dia(ms(m))?'':`<div class="dia">${dia(ms(m))}</div>`}<div class="msg ${m.de===eu?'eu':''} ${sel===m.id?'sel':''}" data-a="marcar" data-i="${m.id}">${ehG(com)&&m.de!==eu?`<b style="display:block;font-size:12px">${esc(nomeDe(m.de))}</b>`:''}${m.apagada?'<i class="apagada">🚫 Mensagem apagada</i>':`${m.r?`<div class="cit">${esc(m.r)}</div>`:''}${m.audio?.startsWith('data:audio/')?`<audio controls src="${esc(m.audio)}"></audio>`:m.foto?.startsWith('data:image/')?`<img src="${esc(m.foto)}" alt="Foto">`:esc(m.texto)}`}<small>${new Date(ms(m)).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})} ${m.de===eu&&!m.apagada?tique(m):''}</small>${m.apagada?'':reacoes(m)}${sel===m.id&&!m.apagada?`<div class="acoesMsg">${EMOJIS.map(e=>`<button data-a="reagir" data-i="${e}">${e}</button>`).join('')}<button class="bt claro" data-a="responder" data-i="${m.id}">↩️ Responder</button>${m.de===eu?`<button class="bt claro" data-a="apagarMsg" data-i="${m.id}">🗑️ Apagar</button>`:''}</div>`:''}</div>`).join('')}</div>`,
+ perfil:()=>`<div class="linha">${av(perfil.nome,eu)}<div class="cresce"><b>${esc(perfil.nome)}</b><small>${esc(auth.currentUser?.email)}</small></div></div><div class="barra"><label class="bt claro cresce">📷 Tirar foto<input type="file" accept="image/*" capture="environment" data-f="perfil" hidden></label><label class="bt claro cresce">🖼️ Galeria<input type="file" accept="image/*" data-f="perfil" hidden></label></div><div class="barra"><input type="text" id="pnome" maxlength="30" value="${esc(perfil.nome)}" placeholder="Nome"></div><div class="barra"><input type="text" id="pbio" maxlength="160" value="${esc(perfil.bio)}" placeholder="Sobre você"></div><div class="barra"><button class="bt cresce" data-a="salvar">Salvar</button><button class="bt claro cresce" data-a="sair">Sair</button></div><div class="barra"><button class="bt claro cresce" data-a="online">${mostraOnline()?'🟢 Mostrando quando estou online (tocar para ocultar)':'⚪ Online oculto (tocar para mostrar)'}</button></div><h2>Bloqueados</h2>`+Object.entries(bloq).map(([u,n])=>`<div class="linha"><div class="cresce">${esc(n)}</div><button class="bt claro" data-a="desbloquear" data-i="${u}">Desbloquear</button></div>`).join('')+'<h2>Minhas postagens</h2>'+listaPosts(p=>p.autor===eu)
 };
 const semResposta=()=>resposta?`<div class="cit" style="width:100%">${esc(resposta)} <button data-a="semResposta" aria-label="Cancelar">✕</button></div>`:'';
-function botaoChat(){const b=$('#acao');if(!b)return;const g=!!gravador,t=!!$('#rodape').value.trim();b.dataset.a=g?'parar':t?'enviar':'gravar';b.textContent=g?'⏹ Enviar':t?'➤':'🎤'}
+function tempoGrav(){const e=$('#rec');if(e)e.textContent='● Gravando 0:'+String(Math.min(59,Math.floor((Date.now()-gravIni)/1000))).padStart(2,'0')+' / 1:00'}
+setInterval(tempoGrav,500);
+function botaoChat(){const b=$('#acao');if(!b)return;const g=!!gravador,t=!!$('#rodape').value.trim();b.dataset.a=g?'parar':t?'enviar':'gravar';b.textContent=g?'Enviar':t?'➤':'🎤';
+ document.querySelectorAll('.semGrav').forEach(x=>x.hidden=g);document.querySelectorAll('.soGrav').forEach(x=>x.hidden=!g);tempoGrav()}
 function desenhar(fim){
  if(!eu)return;
- if(aba==='chat'&&!(ehG(com)?meus[gid(com)]:amigos().includes(com))){aba=ehG(com)?'grupos':'mensagens';pararChat?.();pararChat=null;com='';$('#menu').innerHTML=''}
- if(aba==='chat'&&ehG(com)&&!document.hidden)marcarLido(gid(com));
- const t=$('#tela'),y=t.scrollTop,foco=document.activeElement?.id;
+ if(aba==='chat'&&!(ehG(com)?meus[gid(com)]:amigos().includes(com))){aba='mensagens';pararChat?.();pararChat=null;pararPres?.();pararPres=null;pres=null;com='';$('#menu').innerHTML=''}
+ if(aba==='chat'&&ehG(com)&&!document.hidden){marcarLido(gid(com));lidoGrupo()}
+ const t=$('#tela'),y=t.scrollTop,foco=document.activeElement?.id,noFim=t.scrollHeight-y-t.clientHeight<90;
  if(aba==='chat'&&t.querySelector('audio:not([paused])')&&[...t.querySelectorAll('audio')].some(a=>!a.paused))return;
  const guardado=[...document.querySelectorAll('main input[type=text],#rodape')].map(i=>[i.id,i.value]);
  const naoLidas=Object.entries(ultimas).reduce((n,[u,c])=>n+(bloq[u]?0:c.novas||0),0)+gruposNovos();
- $('#topo').innerHTML=aba==='chat'?(ehG(com)?`<button data-a="ir" data-i="grupos" aria-label="Voltar">←</button>${avG(meus[gid(com)])}<h1>${esc(meus[gid(com)].nome)}</h1><button data-a="info" aria-label="Dados do grupo">ℹ️</button>`:`<button data-a="ir" data-i="mensagens" aria-label="Voltar">←</button>${av(nomeDe(com),com)}<h1>${esc(nomeDe(com))}</h1>`):`<h1>${{inicio:'JUNTTO',pessoas:'Amigos',mensagens:'Mensagens',perfil:'Perfil',grupos:'Grupos',avisos:'Notificações'}[aba]}</h1><button data-a="ir" data-i="mensagens" aria-label="Mensagens">💬${naoLidas?`<em class="bola">${naoLidas}</em>`:''}</button>`;
+ $('#topo').innerHTML=aba==='chat'?`<button data-a="ir" data-i="mensagens" aria-label="Voltar">←</button>${ehG(com)?avG(meus[gid(com)]):av(nomeDe(com),com)}<div class="cresce"><h1>${esc(ehG(com)?meus[gid(com)].nome:nomeDe(com))}</h1><small id="sub">${esc(ehG(com)?meus[gid(com)].membros.length+' participantes':textoPres())}</small></div><button data-a="${ehG(com)?'info':'opcoes'}" aria-label="Opções">${ehG(com)?'ℹ️':'⋮'}</button>`:`<h1>${{inicio:'JUNTTO',pessoas:'Amigos',mensagens:'Conversas',perfil:'Perfil',avisos:'Notificações'}[aba]}</h1>`;
  t.innerHTML=telas[aba]();
- if(aba==='chat'){if(!$('#rodape'))$('#menu').innerHTML=`<div style="width:100%"><div id="resp" class="barra" style="padding:0 12px"></div><div class="barra"><label class="bt claro" aria-label="Tirar foto">📷<input type="file" accept="image/*" capture="environment" data-f="chat" hidden></label><label class="bt claro" aria-label="Galeria">🖼️<input type="file" accept="image/*" data-f="chat" hidden></label><input type="text" id="rodape" maxlength="500" placeholder="Mensagem"><button class="bt" id="acao" data-a="gravar" style="flex:none">🎤</button></div></div>`;$('#resp').innerHTML=semResposta();$('#resp').hidden=!resposta}
- else{const n=pedidos().length+avisos.length;$('#menu').innerHTML=[['inicio','🏠','Início'],['pessoas','🤝','Amigos'],['grupos','👥','Grupos'],['avisos','🔔','Avisos'],['perfil','👤','Perfil']].map(([k,i,r])=>`<button class="${aba===k?'on':''}" data-a="ir" data-i="${k}"><span>${i}</span>${r}${k==='avisos'&&n?` <em class="bola">${n}</em>`:''}${k==='grupos'&&gruposNovos()?` <em class="bola">${gruposNovos()}</em>`:''}</button>`).join('')}
+ if(aba==='chat'){if(!$('#rodape'))$('#menu').innerHTML=`<div style="width:100%"><div id="resp" class="barra" style="padding:0 12px"></div><div class="barra"><button class="bt claro soGrav" data-a="cancelarAudio" aria-label="Cancelar áudio" hidden>🗑️</button><span class="soGrav cresce" id="rec" hidden></span><label class="bt claro semGrav" aria-label="Tirar foto">📷<input type="file" accept="image/*" capture="environment" data-f="chat" hidden></label><label class="bt claro semGrav" aria-label="Galeria">🖼️<input type="file" accept="image/*" data-f="chat" hidden></label><input type="text" class="semGrav" id="rodape" maxlength="500" placeholder="Mensagem"><button class="bt" id="acao" data-a="gravar" style="flex:none">🎤</button></div></div>`;$('#resp').innerHTML=semResposta();$('#resp').hidden=!resposta}
+ else{const n=pedidos().length+avisos.length;$('#menu').innerHTML=[['inicio','🏠','Início'],['mensagens','💬','Conversas'],['pessoas','🤝','Amigos'],['avisos','🔔','Avisos'],['perfil','👤','Perfil']].map(([k,i,r])=>`<button class="${aba===k?'on':''}" data-a="ir" data-i="${k}"><span>${i}</span>${r}${k==='avisos'&&n?` <em class="bola">${n}</em>`:''}${k==='mensagens'&&naoLidas?` <em class="bola">${naoLidas}</em>`:''}</button>`).join('')}
  guardado.forEach(([id,v])=>{const i=id&&document.getElementById(id);if(i&&v)i.value=v});
  if(aba==='chat')botaoChat();
  if(foco)document.getElementById(foco)?.focus();
- t.scrollTop=fim==='fim'||aba==='chat'?t.scrollHeight:fim==='topo'?0:y;
+ t.scrollTop=fim==='fim'||(aba==='chat'&&noFim)?t.scrollHeight:fim==='topo'?0:y;
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&eu&&aba==='chat'&&!ehG(com))msgs.forEach(m=>{if(m.de!==eu&&m.lida!==true)F.updateDoc(F.doc(db,'conversas',idPar(com),'msgs',m.id),{lida:true}).catch(()=>{})})});
-async function enviarMsg(texto,img,audio='',para=com){const r=resposta;resposta='';const m={de:eu,texto,foto:img,audio,r,criado:F.serverTimestamp()};if(!ehG(para))m.lida=false;await F.addDoc(F.collection(db,...caminho(para)),m);carteiro('/avisar',ehG(para)?{grupo:gid(para)}:{para}).catch(()=>{});if(ehG(para))await F.updateDoc(F.doc(db,'grupos',gid(para)),{ultima:{de:eu,t:String(resumo(m)).slice(0,60),em:Date.now()}});if(aba==='chat')desenhar('fim')}
+async function enviarMsg(texto,img,audio='',para=com){const r=resposta;resposta='';ultDig=0;presente();const m={de:eu,texto,foto:img,audio,r,criado:F.serverTimestamp()};if(!ehG(para))m.lida=false;await F.addDoc(F.collection(db,...caminho(para)),m);carteiro('/avisar',ehG(para)?{grupo:gid(para)}:{para}).catch(()=>{});if(ehG(para))await F.updateDoc(F.doc(db,'grupos',gid(para)),{ultima:{de:eu,t:String(resumo(m)).slice(0,60),em:Date.now()}});if(aba==='chat')desenhar('fim')}
 let convite=null;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();convite=e;$('#instalar').hidden=false});
 addEventListener('appinstalled',()=>{convite=null;$('#instalar').hidden=true});
 const login=f=>f(auth,$('#email').value.trim(),$('#senha').value);
 const acoes={
+ online:async()=>{try{localStorage.setItem('semOnline',mostraOnline()?'1':'0')}catch(e){}await presente();desenhar()},
  ativarAvisos:async()=>{if(await Notification.requestPermission()!=='granted'){desenhar();return aviso('Sem a permissão o celular não avisa.')}try{await inscrever();aviso('Notificações ativadas neste celular.')}catch(e){aviso('Não consegui ativar. Tente de novo.')}desenhar()},
  instalar:async()=>{if(!convite)return;convite.prompt();await convite.userChoice;convite=null;$('#instalar').hidden=true},
  entrar:()=>login(A.signInWithEmailAndPassword),
  criar:()=>{if(!$('#nome').value.trim())return aviso('Digite seu nome.');return login(A.createUserWithEmailAndPassword)},
  esqueci:async()=>{const e=$('#email').value.trim();if(!e)return aviso('Digite seu e-mail primeiro.');await A.sendPasswordResetEmail(auth,e);aviso('Se o e-mail tiver conta, chega um link. Veja também o spam.')},
- sair:async()=>{try{const i=await(await navigator.serviceWorker?.getRegistration())?.pushManager.getSubscription();if(i)await carteiro('/sair',{endpoint:i.endpoint})}catch(e){}ligado=false;await A.signOut(auth)},
- ir:i=>{gravador?.cancelar();resposta='';aba=i;if(i!=='pessoas')busca='';com='';foto='';pararChat?.();pararChat=null;$('#menu').innerHTML='';$('#tela').innerHTML='';desenhar('topo')},
+ sair:async()=>{if(mostraOnline())await F.setDoc(F.doc(db,'presenca',eu),{on:false,visto:F.serverTimestamp(),dig:'',digEm:null}).catch(()=>{});try{const i=await(await navigator.serviceWorker?.getRegistration())?.pushManager.getSubscription();if(i)await carteiro('/sair',{endpoint:i.endpoint})}catch(e){}ligado=false;await A.signOut(auth)},
+ opcoes:()=>{const q=$('#st');q.hidden=false;q.innerHTML=`<div class="linha">${av(nomeDe(com),com)}<b class="cresce">${esc(nomeDe(com))}</b><button data-a="fecharStatus" aria-label="Fechar">✕</button></div><button class="bt claro" data-a="motivos">🚩 Denunciar</button><button class="bt claro" data-a="bloquearConversa">🚫 Bloquear</button>`},
+ motivos:()=>{$('#st').innerHTML=`<div class="linha"><b class="cresce">Denunciar ${esc(nomeDe(com))}</b><button data-a="fecharStatus" aria-label="Fechar">✕</button></div><p>Qual é o motivo? A pessoa não fica sabendo.</p>${['Conteúdo impróprio','Ofensa ou ameaça','Golpe ou propaganda enganosa','Perfil falso'].map(m=>`<button class="bt claro" data-a="denunciarPessoa" data-i="${m}">${m}</button>`).join('')}`},
+ denunciarPessoa:async m=>{const u=com;fecharSt();await F.addDoc(F.collection(db,'denuncias'),{de:eu,post:'',denunciado:u,motivo:m,criado:F.serverTimestamp()});aviso('Denúncia enviada.')},
+ bloquearConversa:async()=>{fecharSt();await acoes.bloquear(com)},
+ ir:i=>{gravador?.cancelar();resposta='';aba=i;if(i!=='pessoas')busca='';com='';sel='';foto='';pararChat?.();pararChat=null;pararPres?.();pararPres=null;pres=null;$('#menu').innerHTML='';$('#tela').innerHTML='';desenhar('topo')},
  publicar:async()=>{const t=$('#novo').value.trim(),f=foto;if(!t&&!f)return aviso('Escreva algo ou escolha uma foto.');foto='';$('#novo').value='';await F.addDoc(F.collection(db,'posts'),{autor:eu,nome:perfil.nome,texto:t,foto:f,grupo:'',curtidas:[],criado:F.serverTimestamp()})},
  apagarPost:async i=>{if(confirm('Apagar essa postagem?'))await F.deleteDoc(F.doc(db,'posts',i))},
  curtir:async i=>{const p=posts.find(x=>x.id===i);await F.updateDoc(F.doc(db,'posts',i),{curtidas:p.curtidas.includes(eu)?F.arrayRemove(eu):F.arrayUnion(eu)});if(!p.curtidas.includes(eu))avisar(p.autor,'curtiu')},
@@ -214,25 +240,28 @@ const acoes={
  bloquear:async u=>{if(!confirm('Bloquear '+nomeDe(u)+'?'))return;await F.setDoc(F.doc(db,'users',eu,'bloqueados',u),{nome:nomeDe(u)});if(amizades.some(a=>outro(a)===u))await acoes.desfazer(u);for(const x of status.filter(x=>x.autor===eu))await F.updateDoc(F.doc(db,'status',x.id),{para:F.arrayRemove(u)})},
  desbloquear:u=>F.deleteDoc(F.doc(db,'users',eu,'bloqueados',u)),
  salvar:async()=>{const nome=$('#pnome').value.trim(),bio=$('#pbio').value.trim();if(!nome)return aviso('Digite seu nome.');await F.updateDoc(F.doc(db,'users',eu),{nome,bio});aviso('Perfil salvo.')},
- chat:u=>{pararChat?.();com=u;msgs=[];resposta='';aba='chat';$('#menu').innerHTML='';pararChat=F.onSnapshot(F.query(F.collection(db,...caminho(u)),F.orderBy('criado','desc'),F.limit(60)),s=>{msgs=s.docs.map(d=>({id:d.id,...d.data()})).reverse();for(const m of msgs){const r=F.doc(db,...caminho(u),m.id);if(m.audio&&Date.now()-ms(m)>30*DIA)F.deleteDoc(r).catch(()=>{});else if(!ehG(u)&&m.de!==eu&&m.lida!==true&&!document.hidden)F.updateDoc(r,{lida:true}).catch(()=>{})}desenhar('fim')},e=>{if(!ehG(u))falhou(e)});desenhar('fim')},
+ chat:u=>{pararChat?.();pararPres?.();pres=null;sel='';delete lidoFeito[u];com=u;msgs=[];resposta='';aba='chat';$('#menu').innerHTML='';if(!ehG(u))pararPres=F.onSnapshot(F.doc(db,'presenca',u),d=>{pres=d.data()||null;mostrarPres()},()=>{});pararChat=F.onSnapshot(F.query(F.collection(db,...caminho(u)),F.orderBy('criado','desc'),F.limit(60)),s=>{msgs=s.docs.map(d=>({id:d.id,...d.data()})).reverse();for(const m of msgs){const r=F.doc(db,...caminho(u),m.id);if(m.audio&&Date.now()-ms(m)>30*DIA)F.deleteDoc(r).catch(()=>{});else if(!ehG(u)&&m.de!==eu&&m.lida!==true&&!document.hidden)F.updateDoc(r,{lida:true}).catch(()=>{})}desenhar('fim')},e=>{if(!ehG(u))falhou(e)});desenhar('fim')},
  enviar:async()=>{const i=$('#rodape'),t=i.value.trim();if(!t)return;i.value='';botaoChat();await enviarMsg(t,'')},
- responder:i=>{const m=msgs.find(x=>x.id===i);if(!m)return;resposta=String(resumo(m)).slice(0,100);desenhar('fim');$('#rodape').focus()},
+ marcar:i=>{const m=msgs.find(x=>x.id===i);if(!m||m.apagada)return;sel=sel===i?'':i;desenhar()},
+ reagir:async e=>{const m=msgs.find(x=>x.id===sel);if(!m)return;sel='';desenhar();await F.updateDoc(F.doc(db,...caminho(com),m.id),{['reacoes.'+eu]:m.reacoes?.[eu]===e?F.deleteField():e})},
+ responder:i=>{const m=msgs.find(x=>x.id===i);if(!m)return;sel='';resposta=String(resumo(m)).slice(0,100);desenhar('fim');$('#rodape').focus()},
  semResposta:()=>{resposta='';desenhar('fim')},
- apagarMsg:async i=>{if(!confirm('Apagar essa mensagem?'))return;const ult=ehG(com)&&msgs.at(-1)?.id===i,id=gid(com);await F.deleteDoc(F.doc(db,...caminho(com),i));if(ult)await F.updateDoc(F.doc(db,'grupos',id),{ultima:{de:eu,t:'🚫 Mensagem apagada',em:Date.now()}})},
+ apagarMsg:async i=>{if(!confirm('Apagar essa mensagem para todos?'))return;const ult=ehG(com)&&msgs.at(-1)?.id===i,id=gid(com);sel='';await F.updateDoc(F.doc(db,...caminho(com),i),{apagada:true,texto:'',foto:'',audio:''});if(ult)await F.updateDoc(F.doc(db,'grupos',id),{ultima:{de:eu,t:'🚫 Mensagem apagada',em:Date.now()}})},
  gravar:async()=>{if(gravador)return;let som;try{som=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){return aviso('Libere o microfone para gravar.')}
   const r=new MediaRecorder(som,{audioBitsPerSecond:16000}),partes=[],para=com;let vale=true;
   r.ondataavailable=e=>partes.push(e.data);
   r.onstop=()=>{clearTimeout(limite);som.getTracks().forEach(t=>t.stop());gravador=null;botaoChat();if(!vale)return;const l=new FileReader();l.onload=()=>l.result.length<400000?enviarMsg('','',l.result,para).catch(falhou):aviso('Áudio grande demais.');l.readAsDataURL(new Blob(partes,{type:r.mimeType}))};
   const limite=setTimeout(()=>r.state!=='inactive'&&r.stop(),60000);
-  gravador={parar:()=>r.stop(),cancelar:()=>{vale=false;r.stop()}};r.start();botaoChat();aviso('Gravando… até 1 minuto. Toque em Enviar.')},
+  gravador={parar:()=>r.stop(),cancelar:()=>{vale=false;r.stop()}};gravIni=Date.now();r.start();botaoChat()},
+ cancelarAudio:()=>gravador?.cancelar(),
  parar:()=>gravador?.parar(),
  novoGrupo:()=>{const q=$('#st'),l=amigos().filter(u=>!bloq[u]);q.hidden=false;q.innerHTML=`<div class="linha"><b class="cresce">Criar grupo</b><button data-a="fecharStatus" aria-label="Fechar">✕</button></div><input type="text" id="gnome" maxlength="30" placeholder="Nome do grupo" style="color:#1f1438"><b>Quem vai participar</b>${listaAmigos(l)||'<p>Adicione amigos primeiro para colocar no grupo.</p>'}<button class="bt" data-a="criarGrupo">Criar</button>`},
  criarGrupo:async()=>{const nome=$('#gnome').value.trim(),l=marcados();if(!nome)return aviso('Dê um nome ao grupo.');if(!l.length)return aviso('Marque pelo menos um amigo.');fecharSt();const g={nome,dono:eu,membros:[eu,...l].slice(0,50),foto:''};const d=await F.addDoc(F.collection(db,'grupos'),{...g,criado:F.serverTimestamp()});meus[d.id]=meus[d.id]||{id:d.id,...g};acoes.chat('g:'+d.id)},
  info:()=>infoGrupo(gid(com)),
  adicionar:async()=>{const id=gid(com),l=marcados();if(!l.length)return aviso('Marque quem vai entrar.');await F.updateDoc(F.doc(db,'grupos',id),{membros:[...meus[id].membros,...l].slice(0,50)});fecharSt();aviso('Adicionado.')},
  tirar:async u=>{const id=gid(com);if(!confirm('Remover '+nomeDe(u)+' do grupo?'))return;await F.updateDoc(F.doc(db,'grupos',id),{membros:F.arrayRemove(u)});fecharSt();aviso('Removido.')},
- sairGrupo:async()=>{const id=gid(com);if(!confirm('Sair do grupo?'))return;fecharSt();acoes.ir('grupos');await F.updateDoc(F.doc(db,'grupos',id),{membros:F.arrayRemove(eu)})},
- apagarGrupo:async()=>{const id=gid(com);if(!confirm('Apagar o grupo para todo mundo?'))return;fecharSt();acoes.ir('grupos');const l=await F.getDocs(F.collection(db,'grupos',id,'msgs'));for(const d of l.docs)await F.deleteDoc(F.doc(db,'grupos',id,'msgs',d.id));await F.deleteDoc(F.doc(db,'grupos',id))},
+ sairGrupo:async()=>{const id=gid(com);if(!confirm('Sair do grupo?'))return;fecharSt();acoes.ir('mensagens');await F.updateDoc(F.doc(db,'grupos',id),{membros:F.arrayRemove(eu)})},
+ apagarGrupo:async()=>{const id=gid(com);if(!confirm('Apagar o grupo para todo mundo?'))return;fecharSt();acoes.ir('mensagens');const l=await F.getDocs(F.collection(db,'grupos',id,'msgs'));for(const d of l.docs)await F.deleteDoc(F.doc(db,'grupos',id,'msgs',d.id));await F.deleteDoc(F.doc(db,'grupos',id))},
  limparAvisos:async()=>{for(const a of avisos)await F.deleteDoc(F.doc(db,'users',eu,'avisos',a.id))},
  verStatus:u=>{vendo=u;passo=0;mostrarSt()},
  proximo:()=>{passo++;mostrarSt()},
@@ -242,13 +271,13 @@ const acoes={
  postarTexto:async()=>{const t=$('#sttx').value.trim();if(!t)return aviso('Escreva algo ou escolha uma foto.');await postarStatus(t,'')}
 };
 const marcarVoltar=()=>{if(eu&&!history.state&&(aba!=='inicio'||!$('#st').hidden))history.pushState(1,'')};
-addEventListener('popstate',()=>{if(!eu)return;if(!$('#st').hidden)fecharSt();else if(aba!=='inicio')acoes.ir(aba==='chat'?(ehG(com)?'grupos':'mensagens'):'inicio');marcarVoltar()});
-document.addEventListener('click',async e=>{const el=e.target.closest('[data-a]');if(!el)return;try{const p=acoes[el.dataset.a](el.dataset.i);marcarVoltar();await p}catch(x){falhou(x)}});
-document.addEventListener('input',e=>{if(e.target.id==='busca'){busca=e.target.value;$('#achados').innerHTML=achados()}if(e.target.id==='rodape')botaoChat()});
-let pux=null;
-document.addEventListener('pointerdown',e=>{const m=e.target.closest('.msg');if(m&&!e.target.closest('button,audio'))pux={m,x:e.clientX,y:e.clientY}});
+addEventListener('popstate',()=>{if(!eu)return;if(!$('#st').hidden)fecharSt();else if(aba!=='inicio')acoes.ir(aba==='chat'?'mensagens':'inicio');marcarVoltar()});
+document.addEventListener('click',async e=>{const el=e.target.closest('[data-a]');if(!el||(el.dataset.a==='marcar'&&(Date.now()-arrastou<400||e.target.closest('audio'))))return;try{const p=acoes[el.dataset.a](el.dataset.i);marcarVoltar();await p}catch(x){falhou(x)}});
+document.addEventListener('input',e=>{if(e.target.id==='busca'){busca=e.target.value;$('#achados').innerHTML=achados()}if(e.target.id==='rodape'){botaoChat();if(!ehG(com)&&e.target.value&&Date.now()-ultDig>3000){ultDig=Date.now();presente(com)}}if(e.target.id==='filtro'){filtro=e.target.value;desenhar()}});
+let pux=null,arrastou=0;
+document.addEventListener('pointerdown',e=>{const m=e.target.closest('.msg');if(m&&!e.target.closest('button,audio')&&!m.querySelector('.apagada'))pux={m,x:e.clientX,y:e.clientY}});
 document.addEventListener('pointermove',e=>{if(!pux)return;const dx=e.clientX-pux.x;pux.m.style.transform=dx>8&&dx>Math.abs(e.clientY-pux.y)?`translateX(${Math.min(dx,90)}px)`:''});
-const soltar=e=>{if(!pux)return;const{m,x}=pux;pux=null;const foi=m.style.transform&&e.clientX-x>=60;m.style.transform='';if(foi)acoes.responder(m.dataset.id)};
+const soltar=e=>{if(!pux)return;const{m,x}=pux;pux=null;const foi=m.style.transform&&e.clientX-x>=60;m.style.transform='';if(foi){arrastou=Date.now();acoes.responder(m.dataset.i)}};
 document.addEventListener('pointerup',soltar);document.addEventListener('pointercancel',soltar);
 document.addEventListener('dragstart',e=>e.preventDefault());
 document.addEventListener('change',e=>{if(e.target.id==='quem'){quem=e.target.value;$('#marcar').hidden=quem!=='escolher'}});

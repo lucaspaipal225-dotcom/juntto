@@ -8,6 +8,30 @@ service cloud.firestore {
     }
     function eu() { return request.auth.uid; }
     function texto(v, max) { return v is string && v.size() <= max; }
+    function mudou() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    // dentro de um campo como reacoes ou lido, cada um só mexe no que é seu
+    function soMinha(campo) {
+      return request.resource.data.get(campo, {}).diff(resource.data.get(campo, {})).affectedKeys().hasOnly([eu()]);
+    }
+    function apagando() {
+      return resource.data.de == eu() && mudou().hasOnly(['apagada','texto','foto','audio'])
+        && request.resource.data.apagada == true && request.resource.data.texto == ''
+        && request.resource.data.foto == '' && request.resource.data.audio == '';
+    }
+    function reagindo() {
+      return mudou().hasOnly(['reacoes']) && soMinha('reacoes')
+        && request.resource.data.reacoes.get(eu(), '').size() <= 8;
+    }
+    // online, visto por último e digitando
+    match /presenca/{uid} {
+      allow read: if logado() && (eu() == uid
+        || exists(/databases/$(database)/documents/amizades/$(eu() + '_' + uid))
+           && get(/databases/$(database)/documents/amizades/$(eu() + '_' + uid)).data.status == 'aceita'
+        || exists(/databases/$(database)/documents/amizades/$(uid + '_' + eu()))
+           && get(/databases/$(database)/documents/amizades/$(uid + '_' + eu())).data.status == 'aceita');
+      allow write: if logado() && eu() == uid
+        && request.resource.data.keys().hasOnly(['on','visto','dig','digEm']);
+    }
 
     match /users/{uid} {
       allow read: if logado();
@@ -93,6 +117,10 @@ service cloud.firestore {
           && !(eu() in request.resource.data.membros)
           && resource.data.membros.hasAll(request.resource.data.membros)
           && request.resource.data.membros.size() == resource.data.membros.size() - 1));
+      // confirmação de entregue e lida nos grupos
+      allow update: if logado() && eu() in resource.data.membros && (
+        (mudou().hasOnly(['ent']) && soMinha('ent'))
+        || (mudou().hasOnly(['lido']) && soMinha('lido')));
       allow delete: if dono() || (logado() && resource.data.dono == eu());
 
       match /msgs/{m} {
@@ -104,6 +132,7 @@ service cloud.firestore {
           && texto(request.resource.data.foto, 900000)
           && texto(request.resource.data.audio, 400000)
           && texto(request.resource.data.r, 100);
+        allow update: if logado() && eu() in grupo().membros && (apagando() || reagindo());
         allow delete: if logado() && eu() in grupo().membros
           && (resource.data.de == eu() || grupo().dono == eu()
               || resource.data.criado < request.time - duration.value(30, 'd'));
@@ -122,8 +151,9 @@ service cloud.firestore {
         && texto(request.resource.data.foto, 900000)
         && texto(request.resource.data.audio, 400000)
         && texto(request.resource.data.r, 100);
-      allow update: if participa() && resource.data.de != eu()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lida']);
+      allow update: if participa() && (
+        (resource.data.de != eu() && mudou().hasOnly(['lida']))
+        || (amigos() && (apagando() || reagindo())));
       allow delete: if participa() && (resource.data.de == eu()
         || (resource.data.audio != '' && request.time > resource.data.criado + duration.value(30, 'd')));
     }
